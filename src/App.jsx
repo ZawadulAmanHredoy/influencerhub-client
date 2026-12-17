@@ -19,6 +19,15 @@ import Payout from './pages/creator/Payout';
 import BrandHome from './pages/brand/BrandHome';
 import CompanyProfile from './pages/brand/CompanyProfile';
 import Approvals from './pages/admin/Approvals';
+import AdminDashboard from './pages/admin/Dashboard';
+import AdminPayouts from './pages/admin/Payouts';
+import AdminSettings from './pages/admin/Settings';
+import Earnings from './pages/creator/Earnings';
+import Checkout from './pages/orders/Checkout';
+import TestPayment from './pages/orders/TestPayment';
+import OrdersList from './pages/orders/OrdersList';
+import OrderDetail from './pages/orders/OrderDetail';
+import Messages from './pages/messages/Messages';
 import { NotFound, Placeholder } from './pages/Static';
 
 function AccountRedirect() {
@@ -66,6 +75,11 @@ const router = createBrowserRouter([
         { path: 'portfolio', element: <Portfolio /> },
         { path: 'packages', element: <Packages /> },
         { path: 'payout', element: <Payout /> },
+        { path: 'earnings', element: <Earnings /> },
+        { path: 'orders', element: <OrdersList side="creator" /> },
+        { path: 'orders/:id', element: <OrderDetail side="creator" /> },
+        { path: 'messages', element: <Messages side="creator" /> },
+        { path: 'messages/:id', element: <Messages side="creator" /> },
       ],
     }],
   },
@@ -77,6 +91,16 @@ const router = createBrowserRouter([
       children: [
         { index: true, element: <BrandHome /> },
         { path: 'profile', element: <CompanyProfile /> },
+        { path: 'orders', element: <OrdersList side="brand" /> },
+        { path: 'orders/:id', element: <OrderDetail side="brand" /> },
+        { path: 'messages', element: <Messages side="brand" /> },
+        { path: 'messages/:id', element: <Messages side="brand" /> },
+      ],
+    }, {
+      element: <SiteLayout />,
+      children: [
+        { path: '/checkout/:packageId', element: <Checkout /> },
+        { path: '/pay/test/:paymentId', element: <TestPayment /> },
       ],
     }],
   },
@@ -85,7 +109,14 @@ const router = createBrowserRouter([
     children: [{
       path: '/admin',
       element: <DashboardLayout role="admin" />,
-      children: [{ index: true, element: <Approvals /> }],
+      children: [
+        { index: true, element: <AdminDashboard /> },
+        { path: 'creators', element: <Approvals /> },
+        { path: 'orders', element: <OrdersList side="admin" /> },
+        { path: 'orders/:id', element: <OrderDetail side="admin" /> },
+        { path: 'payouts', element: <AdminPayouts /> },
+        { path: 'settings', element: <AdminSettings /> },
+      ],
     }],
   },
 ]);

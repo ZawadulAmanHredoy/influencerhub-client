@@ -18,7 +18,13 @@ npm run dev            # http://localhost:5173 (start the server on :5000 too)
 - Brand dashboard: company profile
 - Admin: creator approvals
 
-Orders, messaging, payments and reviews come in phase 3.
+## Phase 3 (marketplace)
+
+- Checkout with a brief and fee breakdown, then payment (a test payment page until a real gateway is connected)
+- Order pages for brands and creators: accept or decline, deliver files, request revisions, approve, open a dispute, leave a review
+- Chat between brands and creators, with phone numbers and emails hidden until an order is accepted
+- Notifications bell, creator earnings and payout requests
+- Admin dashboard with revenue, disputes, payout queue and marketplace settings
 
 ## Deploy
 

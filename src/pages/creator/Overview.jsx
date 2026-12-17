@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { Alert, PageSpinner, Spinner } from '../../components/ui';
+import { formatBDT } from '../../lib/format';
+import { timeLeft } from '../../lib/orders';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
 
 const STATUS = {
@@ -14,6 +16,9 @@ const STATUS = {
 
 export default function CreatorOverview() {
   const { data, isPending } = useCreatorData();
+  const live = data?.profile.status === 'approved';
+  const wallet = useQuery({ queryKey: ['wallet'], queryFn: () => api('/wallet'), enabled: live });
+  const requests = useQuery({ queryKey: ['orders', 'creator', 'pending_acceptance', 1], queryFn: () => api('/orders', { query: { status: 'pending_acceptance' } }), enabled: live });
   const refresh = useRefreshCreator();
   const [error, setError] = useState(null);
   const submit = useMutation({
@@ -63,12 +68,25 @@ export default function CreatorOverview() {
         </section>
       )}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-        {[['Pending (in escrow)', '৳0'], ['Available to withdraw', '৳0'], ['Paid out', '৳0']].map(([l, v]) => (
-          <div key={l} className="card p-5"><div className="text-sm text-muted">{l}</div><div className="mt-1.5 text-2xl font-bold">{v}</div></div>
-        ))}
-      </div>
-      <p className="text-sm text-muted">Orders and earnings open in the next release.</p>
+      {live && requests.data?.items.length > 0 && (
+        <section className="card flex flex-col gap-3 p-6" aria-labelledby="req">
+          <h2 id="req" className="text-lg font-bold">New order requests</h2>
+          {requests.data.items.map((o) => (
+            <Link key={o._id} to={`/creator/orders/${o._id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFEFF4] p-4 hover:bg-soft">
+              <span><strong>{o.brandProfile?.companyName || 'Brand'} · {o.package.title}</strong><br /><span className="text-sm text-ink-2">You earn {formatBDT(o.creatorPayout)} · respond within {timeLeft(o.acceptBy)}</span></span>
+              <span className="btn-primary">Review</span>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {live && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+          {[['In escrow', wallet.data?.balance.inEscrow], ['Available to withdraw', wallet.data?.balance.available], ['Paid out', wallet.data?.balance.paidOut]].map(([l, v]) => (
+            <Link key={l} to="/creator/earnings" className="card p-5 hover:bg-soft"><div className="text-sm text-muted">{l}</div><div className="mt-1.5 text-2xl font-bold">{v == null ? '…' : formatBDT(v)}</div></Link>
+          ))}
+        </div>
+      )}
       {p.slug && <Link to={`/c/${p.slug}`} className="font-semibold text-brand">View my public profile →</Link>}
     </div>
   );

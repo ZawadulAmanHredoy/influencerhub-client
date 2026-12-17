@@ -1,21 +1,29 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { cld, formatBDT, formatCount, nicheLabel, PLATFORM_LABELS, PLATFORMS } from '../lib/format';
+import { formatDate } from '../lib/orders';
 import { Alert, EmptyState, PageSpinner, PlatformIcon } from '../components/ui';
 import { useAuth } from '../auth/AuthProvider';
 
 export default function CreatorProfile() {
   const { slug } = useParams();
-  const { account } = useAuth();
+  const { account, firebaseUser } = useAuth();
+  const navigate = useNavigate();
+  const message = useMutation({
+    mutationFn: (creatorId) => api('/conversations', { method: 'POST', body: { creatorId } }),
+    onSuccess: ({ conversation }) => navigate(`/brand/messages/${conversation._id}`),
+  });
   const { data, isPending, error } = useQuery({ queryKey: ['creator', slug], queryFn: () => api(`/creators/${slug}`) });
   const [tab, setTab] = useState('all');
 
   if (isPending) return <PageSpinner />;
   if (error) return <div className="mx-auto max-w-xl px-6 py-16"><EmptyState title="Creator not found" action={<Link to="/creators" className="btn-primary">Browse creators</Link>} /></div>;
 
-  const { profile: p, portfolio, packages } = data;
+  const { profile: p, portfolio, packages, reviews = [] } = data;
+  const canOrder = !p.isPreview && (!firebaseUser || account?.role === 'brand');
+  const orderLink = (id) => (firebaseUser ? `/checkout/${id}` : '/login');
   const platformsWithWork = PLATFORMS.filter((pl) => portfolio.some((i) => i.platform === pl));
   const shown = tab === 'all' ? portfolio : portfolio.filter((i) => i.platform === tab);
 
@@ -83,6 +91,23 @@ export default function CreatorProfile() {
               </div>
             ) : <p className="mt-3 text-muted">No samples yet.</p>}
           </section>
+
+          <section className="mt-10" aria-labelledby="reviews">
+            <h2 id="reviews" className="text-xl font-bold">Reviews {p.ratingCount > 0 && <span className="font-normal text-muted">· ★ {p.ratingAvg.toFixed(1)} ({p.ratingCount})</span>}</h2>
+            {reviews.length === 0 ? <p className="mt-3 text-muted">No reviews yet.</p> : (
+              <ul className="mt-4 flex flex-col gap-3">
+                {reviews.map((r) => (
+                  <li key={r._id} className="card p-4">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="text-[#B86E00]" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}<span className="text-[#D5D6DD]">{'★'.repeat(5 - r.rating)}</span></span>
+                      <span className="text-sm text-muted">{r.brandName || 'Brand'} · {formatDate(r.createdAt)}</span>
+                    </div>
+                    {r.comment && <p className="mt-2 text-ink-2">{r.comment}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         <aside className="min-w-0 flex-[1_1_320px] pt-6 lg:sticky lg:top-6 lg:self-start" aria-labelledby="pk">
@@ -100,13 +125,15 @@ export default function CreatorProfile() {
                 {pk.description && <p className="text-sm text-ink-2">{pk.description}</p>}
                 <ul className="list-disc pl-5 text-sm text-ink-2">{pk.deliverables.map((d) => <li key={d}>{d}</li>)}</ul>
                 <p className="text-sm text-muted">Delivery in {pk.deliveryDays} day{pk.deliveryDays > 1 ? 's' : ''} · {pk.revisions} revision{pk.revisions === 1 ? '' : 's'}</p>
-                {account?.role === 'creator' || account?.role === 'admin' ? null : (
-                  <button type="button" className="btn-primary" disabled title="Ordering opens in the next release">Order (coming soon)</button>
-                )}
+                {canOrder && <Link to={orderLink(pk._id)} state={{ from: `/checkout/${pk._id}` }} className="btn-primary">Order this package</Link>}
               </div>
             )) : <p className="text-muted">No packages yet.</p>}
           </div>
           <p className="mt-4 text-sm text-muted">Your payment is held safely until you approve the content.</p>
+          {account?.role === 'brand' && !p.isPreview && (
+            <button type="button" className="btn-outline mt-4 w-full" disabled={message.isPending} onClick={() => message.mutate(p._id)}>Message {p.displayName.split(' ')[0]}</button>
+          )}
+          {!firebaseUser && <p className="mt-4 text-sm text-ink-2"><Link to="/signup" className="font-semibold text-brand">Sign up as a brand</Link> to order or send a message.</p>}
         </aside>
       </div>
     </div>
