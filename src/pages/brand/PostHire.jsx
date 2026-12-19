@@ -124,6 +124,7 @@ export default function PostHire() {
     } catch (err) {
       setBusy(false);
       if (isPlanLimit(err)) { setPlanLimit(true); setError(err.message); return; }
+      if (err?.details?.code === 'profile_required') { setError(<>{err.message} <Link to="/brand/profile" className="font-semibold underline">Open Company profile</Link></>); return; }
       if (err.details?.some?.((d) => d.found)) setStep(err.details.some((d) => d.path === 'title') ? 0 : 4);
       setError(errorText(err));
     }

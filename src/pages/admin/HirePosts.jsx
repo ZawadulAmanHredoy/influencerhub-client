@@ -27,7 +27,7 @@ export default function AdminHirePosts() {
               {data.items.map((p) => (
                 <tr key={p._id} className="border-b border-[#EFEFF4] last:border-0">
                   <td className="px-4 py-3 font-semibold">{p.title}</td>
-                  <td className="px-4 py-3">{p.brandProfile?.companyName || '—'}</td>
+                  <td className="px-4 py-3">{p.brandProfile?.companyName || p.brandUser?.email || '—'}</td>
                   <td className="px-4 py-3"><Badge map={POST_STATUS} status={p.status} /></td>
                   <td className="px-4 py-3">{p.hiredCount}/{p.slots} hired{p.refundedSlots ? `, ${p.refundedSlots} refunded` : ''}</td>
                   <td className="px-4 py-3">{p.proposalCount || 0}</td>

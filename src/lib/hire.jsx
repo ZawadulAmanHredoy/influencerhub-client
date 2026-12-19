@@ -36,8 +36,10 @@ export const needsPlan = (err) => err instanceof ApiError && err.details?.code =
 
 export function timeAgo(d) {
   const s = Math.max(0, (Date.now() - new Date(d)) / 1000);
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} minutes ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} hours ago`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'} ago`;
+  if (s < 60) return 'just now';
+  if (s < 3600) return plural(Math.round(s / 60), 'minute');
+  if (s < 86400) return plural(Math.round(s / 3600), 'hour');
   const days = Math.round(s / 86400);
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }

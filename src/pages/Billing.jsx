@@ -118,7 +118,7 @@ function CreatorPlan({ data, buy }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-[13px] text-muted">Creator plan</span>
-          <h2 className="text-2xl font-bold">{data.active ? 'Active' : 'Ended'}</h2>
+          <h2 className="text-2xl font-bold">{!data.active ? 'Ended' : data.payments?.some((p) => p.kind === 'subscription' && p.status === 'paid') ? 'Active' : 'Free trial'}</h2>
           <span className="text-sm text-muted">{data.active ? `Until ${formatDate(data.until)} (${daysLeft} day${daysLeft === 1 ? '' : 's'} left)` : 'Your profile is hidden from brands and you can\'t apply to hire posts.'}</span>
         </div>
         <button type="button" className="btn-primary min-h-12" disabled={buy.isPending} onClick={() => buy.mutate('creator')}>

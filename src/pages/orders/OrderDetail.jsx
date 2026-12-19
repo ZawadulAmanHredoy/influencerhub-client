@@ -73,7 +73,7 @@ function DeliverForm({ order, act }) {
         <Alert kind="warn"><strong>What the brand wants changed:</strong> {order.revisionNotes[order.revisionNotes.length - 1].note}</Alert>
       )}
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); act.run('deliver', { note: note.trim(), files }); }}>
-        <Field label="Note for the brand" id="dnote" hint="Include the link to the live post if you've published it.">
+        <Field label="Note for the brand" id="dnote" hint="Attach at least one file below, or paste the link to the live post here.">
           <textarea id="dnote" rows={4} required minLength={2} maxLength={2000} className="input" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <div>
@@ -329,7 +329,7 @@ export default function OrderDetail({ side: routeSide }) {
               <div><dt className="text-sm font-semibold text-muted">Promoting</dt><dd>{order.brief.product}</dd></div>
               <div><dt className="text-sm font-semibold text-muted">Requirements</dt><dd className="whitespace-pre-wrap">{order.brief.requirements}</dd></div>
               {order.brief.links?.length > 0 && <div><dt className="text-sm font-semibold text-muted">Links</dt><dd className="flex flex-col">{order.brief.links.map((l) => <a key={l} href={l} target="_blank" rel="noopener noreferrer" className="break-all text-brand underline">{l}</a>)}</dd></div>}
-              {order.brief.wantedBy && <div><dt className="text-sm font-semibold text-muted">Wanted by</dt><dd>{formatDate(order.brief.wantedBy)}</dd></div>}
+              {order.brief.wantedBy && !order.hirePost && <div><dt className="text-sm font-semibold text-muted">Wanted by</dt><dd>{formatDate(order.brief.wantedBy)}</dd></div>}
               <div><dt className="text-sm font-semibold text-muted">Package</dt><dd>{order.package.title} ({PLATFORM_LABELS[order.package.platform]}): {order.package.deliverables.join(', ')}</dd></div>
             </dl>
           </Card>
