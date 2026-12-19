@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'firebase/auth';
 
 // In production the Google sign-in popup runs on the site's own address (vercel.json forwards
 // /__/auth to Firebase). Browsers that block third-party storage, like Safari, Brave and
@@ -18,3 +18,15 @@ const app = initializeApp({
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+/** Google sign-in in a popup, or a full-page redirect when the browser blocks popups. */
+export async function signInWithGoogle() {
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(err?.code)) {
+      return signInWithRedirect(auth, googleProvider);
+    }
+    throw err;
+  }
+}

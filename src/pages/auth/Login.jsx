@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../../lib/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth, signInWithGoogle } from '../../lib/firebase';
 import { Alert, Field, Spinner } from '../../components/ui';
 import AuthCard, { GoogleButton, Divider } from './AuthCard';
 import { authMessage } from './authErrors';
@@ -30,7 +30,7 @@ export default function Login() {
       subtitle="Welcome back to InfluencerHub."
       footer={<>New here? <Link to="/signup" className="font-semibold text-brand">Create an account</Link></>}
     >
-      <GoogleButton disabled={busy} onClick={() => run(() => signInWithPopup(auth, googleProvider))} />
+      <GoogleButton disabled={busy} onClick={() => run(signInWithGoogle)} />
       <Divider />
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(() => signInWithEmailAndPassword(auth, email.trim(), password)); }}>
         {error && <Alert>{error}</Alert>}

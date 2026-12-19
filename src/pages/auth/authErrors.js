@@ -7,6 +7,8 @@ const MESSAGES = {
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
   'auth/popup-closed-by-user': null,
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow popups for this site and try again.',
+  'auth/unauthorized-domain': 'Google sign-in isn\'t set up for this address yet. Use email and password for now.',
   'auth/cancelled-popup-request': null,
   'auth/network-request-failed': 'Network problem. Check your connection and try again.',
 };

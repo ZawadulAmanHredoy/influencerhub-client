@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithPopup, updateProfile } from 'firebase/auth';
-import { auth, googleProvider } from '../../lib/firebase';
+import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
+import { auth, signInWithGoogle } from '../../lib/firebase';
 import { Alert, Field, Spinner } from '../../components/ui';
 import AuthCard, { GoogleButton, Divider } from './AuthCard';
 import { authMessage } from './authErrors';
@@ -56,7 +56,7 @@ export default function Signup() {
           {roleBtn('creator', 'Get hired', 'For influencers and creators')}
         </div>
       </fieldset>
-      <GoogleButton disabled={busy} onClick={() => run(() => signInWithPopup(auth, googleProvider))}>Sign up with Google</GoogleButton>
+      <GoogleButton disabled={busy} onClick={() => run(signInWithGoogle)}>Sign up with Google</GoogleButton>
       <Divider />
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(emailSignup); }}>
         {error && <Alert>{error}</Alert>}
