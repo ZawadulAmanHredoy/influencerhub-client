@@ -6,6 +6,7 @@ import { Alert, PageSpinner, Spinner } from '../../components/ui';
 import { formatBDT } from '../../lib/format';
 import { timeLeft } from '../../lib/orders';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
+import { useAuth } from '../../auth/AuthProvider';
 
 const STATUS = {
   draft: { kind: 'info', text: 'Your profile is a draft. Finish the steps below and submit it for review.' },
@@ -16,6 +17,7 @@ const STATUS = {
 
 export default function CreatorOverview() {
   const { data, isPending } = useCreatorData();
+  const { plan } = useAuth();
   const live = data?.profile.status === 'approved';
   const wallet = useQuery({ queryKey: ['wallet'], queryFn: () => api('/wallet'), enabled: live });
   const requests = useQuery({ queryKey: ['orders', 'creator', 'pending_acceptance', 1], queryFn: () => api('/orders', { query: { status: 'pending_acceptance' } }), enabled: live });
@@ -66,6 +68,23 @@ export default function CreatorOverview() {
             {submit.isPending ? <Spinner /> : 'Submit for review'}
           </button>
         </section>
+      )}
+
+      {live && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="card flex flex-col items-start gap-3 p-6">
+            <h2 className="text-lg font-bold">Find work</h2>
+            <p className="text-muted">Brands post hires with a fixed budget. Apply to the ones you like.</p>
+            <Link to="/creator/work" className="btn-primary mt-auto">See hire posts</Link>
+          </div>
+          <div className="card flex flex-col items-start gap-3 p-6">
+            <h2 className="text-lg font-bold">Your plan</h2>
+            <p className="text-muted">{plan?.active
+              ? `Active until ${new Date(plan.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. Your profile is listed and you can apply.`
+              : 'Your plan has ended. Brands can\'t find you and you can\'t apply to hire posts.'}</p>
+            <Link to="/creator/billing" className={`${plan?.active ? 'btn-outline' : 'btn-primary'} mt-auto`}>{plan?.active ? 'Plan and billing' : 'Renew plan'}</Link>
+          </div>
+        </div>
       )}
 
       {live && requests.data?.items.length > 0 && (

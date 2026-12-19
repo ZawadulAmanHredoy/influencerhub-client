@@ -29,6 +29,17 @@ const TestPayment = lazy(() => import('./pages/orders/TestPayment'));
 const OrdersList = lazy(() => import('./pages/orders/OrdersList'));
 const OrderDetail = lazy(() => import('./pages/orders/OrderDetail'));
 const Messages = lazy(() => import('./pages/messages/Messages'));
+const PostHire = lazy(() => import('./pages/brand/PostHire'));
+const HirePosts = lazy(() => import('./pages/brand/HirePosts'));
+const HirePostManage = lazy(() => import('./pages/brand/HirePostManage'));
+const FindWork = lazy(() => import('./pages/creator/FindWork'));
+const HirePostView = lazy(() => import('./pages/creator/HirePostView'));
+const Proposals = lazy(() => import('./pages/creator/Proposals'));
+const Billing = lazy(() => import('./pages/Billing'));
+const BrandPublic = lazy(() => import('./pages/BrandPublic'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const AdminFlagged = lazy(() => import('./pages/admin/Flagged'));
+const AdminHirePosts = lazy(() => import('./pages/admin/HirePosts'));
 import { NotFound } from './pages/Static';
 import { PageSpinner } from './components/ui';
 import { Terms, Privacy, RefundPolicy } from './pages/Legal';
@@ -45,6 +56,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/creators', element: <Browse /> },
       { path: '/c/:slug', element: <CreatorProfile /> },
+      { path: '/pricing', element: <Pricing /> },
       { path: '/terms', element: <Terms /> },
       { path: '/privacy', element: <Privacy /> },
       { path: '/refund-policy', element: <RefundPolicy /> },
@@ -68,6 +80,16 @@ const router = createBrowserRouter([
     ],
   },
   {
+    element: <RequireAuth />,
+    children: [{
+      element: <SiteLayout />,
+      children: [
+        { path: '/brands/:id', element: <BrandPublic /> },
+        { path: '/pay/test/:paymentId', element: <TestPayment /> },
+      ],
+    }],
+  },
+  {
     element: <RequireAuth role="creator" />,
     children: [{
       path: '/creator',
@@ -83,6 +105,10 @@ const router = createBrowserRouter([
         { path: 'orders/:id', element: <OrderDetail side="creator" /> },
         { path: 'messages', element: <Messages side="creator" /> },
         { path: 'messages/:id', element: <Messages side="creator" /> },
+        { path: 'work', element: <FindWork /> },
+        { path: 'work/:id', element: <HirePostView /> },
+        { path: 'proposals', element: <Proposals /> },
+        { path: 'billing', element: <Billing role="creator" /> },
       ],
     }],
   },
@@ -98,12 +124,15 @@ const router = createBrowserRouter([
         { path: 'orders/:id', element: <OrderDetail side="brand" /> },
         { path: 'messages', element: <Messages side="brand" /> },
         { path: 'messages/:id', element: <Messages side="brand" /> },
+        { path: 'hire-posts', element: <HirePosts /> },
+        { path: 'hire-posts/new', element: <PostHire /> },
+        { path: 'hire-posts/:id', element: <HirePostManage /> },
+        { path: 'billing', element: <Billing role="brand" /> },
       ],
     }, {
       element: <SiteLayout />,
       children: [
         { path: '/checkout/:packageId', element: <Checkout /> },
-        { path: '/pay/test/:paymentId', element: <TestPayment /> },
       ],
     }],
   },
@@ -119,6 +148,8 @@ const router = createBrowserRouter([
         { path: 'orders/:id', element: <OrderDetail side="admin" /> },
         { path: 'payouts', element: <AdminPayouts /> },
         { path: 'settings', element: <AdminSettings /> },
+        { path: 'flagged', element: <AdminFlagged /> },
+        { path: 'hire-posts', element: <AdminHirePosts /> },
       ],
     }],
   },

@@ -7,6 +7,8 @@ import NotificationBell from './NotificationBell';
 const MENUS = {
   creator: [
     { to: '/creator', label: 'Overview', end: true },
+    { to: '/creator/work', label: 'Find work' },
+    { to: '/creator/proposals', label: 'My proposals' },
     { to: '/creator/orders', label: 'Orders' },
     { to: '/creator/messages', label: 'Messages' },
     { to: '/creator/profile', label: 'My profile' },
@@ -14,18 +16,23 @@ const MENUS = {
     { to: '/creator/packages', label: 'Packages' },
     { to: '/creator/earnings', label: 'Earnings' },
     { to: '/creator/payout', label: 'Payout details' },
+    { to: '/creator/billing', label: 'Plan and billing' },
   ],
   brand: [
     { to: '/brand', label: 'Overview', end: true },
+    { to: '/brand/hire-posts', label: 'Hire posts' },
     { to: '/creators', label: 'Find creators' },
     { to: '/brand/orders', label: 'Orders' },
     { to: '/brand/messages', label: 'Messages' },
     { to: '/brand/profile', label: 'Company profile' },
+    { to: '/brand/billing', label: 'Plan and billing' },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', end: true },
     { to: '/admin/creators', label: 'Creator approvals' },
     { to: '/admin/orders', label: 'Orders and disputes' },
+    { to: '/admin/hire-posts', label: 'Hire posts' },
+    { to: '/admin/flagged', label: 'Flagged accounts' },
     { to: '/admin/payouts', label: 'Payouts' },
     { to: '/admin/settings', label: 'Settings' },
   ],

@@ -22,7 +22,7 @@ function Refunds() {
       {error && <Alert>{error}</Alert>}
       {data.items.map((p) => (
         <div key={p._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EFEFF4] p-4">
-          <span><strong>{formatBDT(p.amount)}</strong> to {p.order?.brandProfile?.companyName || 'brand'} · <Link to={`/admin/orders/${p.order?._id}`} className="text-brand">{p.order?.number}</Link><br /><span className="text-xs text-muted">{p.gateway} · {p.transactionId || 'no transaction id'} · {p.refundNote}</span></span>
+          <span><strong>{formatBDT(p.refundAmount)}</strong> to {p.brandProfile?.companyName || p.user?.email || 'brand'} · {p.order ? <Link to={`/admin/orders/${p.order._id}`} className="text-brand">{p.order.number}</Link> : p.title}<br /><span className="text-xs text-muted">{p.gateway} · {p.transactionId || 'no transaction id'} · {p.refundNote}</span></span>
           <button type="button" className="btn-outline" disabled={done.isPending} onClick={() => { const note = window.prompt('How was it refunded? (for example the bKash transaction ID)'); if (note?.trim()) done.mutate({ id: p._id, note: note.trim() }); }}>Mark refunded</button>
         </div>
       ))}
@@ -39,11 +39,14 @@ export default function AdminDashboard() {
     ['Sales (GMV)', formatBDT(s.completed.gmv), 'What brands paid on completed orders'],
     ['Held in escrow', formatBDT(s.heldInEscrow), 'Paid orders not finished yet'],
     ['Payouts to send', formatBDT(s.pendingPayouts.amount), `${s.pendingPayouts.count} request(s)`],
+    ['Plan revenue', formatBDT(s.planRevenue?.amount || 0), `${s.planRevenue?.count || 0} plan payment(s)`],
+    ['Hire post deposits', formatBDT(s.openHirePosts?.amount || 0), `${s.openHirePosts?.count || 0} open post(s)`],
   ];
   const todo = [
     [s.creators.pending || 0, 'creator profile(s) to review', '/admin/creators'],
     [s.orders.disputed || 0, 'open dispute(s)', '/admin/orders'],
     [s.pendingPayouts.count, 'payout request(s)', '/admin/payouts'],
+    [s.flagged || 0, 'flagged account(s)', '/admin/flagged'],
   ];
 
   return (

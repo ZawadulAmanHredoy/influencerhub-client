@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
 import { NICHES, PLATFORMS, PLATFORM_LABELS, nicheLabel } from '../lib/format';
-import CreatorCard from '../components/CreatorCard';
 
 const check = <path d="M8.5 12l2.5 2.5 4.5-5" />;
 
@@ -11,10 +8,6 @@ export default function Home() {
   const navigate = useNavigate();
   const [platform, setPlatform] = useState('');
   const [niche, setNiche] = useState('');
-  const featured = useQuery({
-    queryKey: ['creators', 'featured'],
-    queryFn: () => api('/creators', { query: { sort: 'rating', limit: 8 } }),
-  });
 
   function search(e) {
     e.preventDefault();
@@ -60,20 +53,6 @@ export default function Home() {
             <div className="mt-10 aspect-[9/16] rounded-2xl bg-[#FFE3D6]" />
           </div>
         </div>
-      </section>
-
-      <section aria-labelledby="featured" className="mx-auto max-w-[1200px] px-6 py-16">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <h2 id="featured" className="text-3xl font-bold">Featured creators</h2>
-          <Link to="/creators" className="font-semibold text-brand">See all creators →</Link>
-        </div>
-        {featured.data?.items?.length ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
-            {featured.data.items.map((c) => <CreatorCard key={c._id} c={c} />)}
-          </div>
-        ) : (
-          <p className="text-muted">{featured.isPending ? 'Loading creators…' : 'Creators are joining now. Check back soon.'}</p>
-        )}
       </section>
 
       <section id="how" aria-labelledby="how-h" className="border-y border-[#EFEFF4] bg-soft">

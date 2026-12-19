@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
     account: session.data?.user ?? null,
     creatorProfile: session.data?.creatorProfile ?? null,
     brandProfile: session.data?.brandProfile ?? null,
+    plan: session.data?.plan ?? null,
     setSession: (data) => qc.setQueryData(['me', fbUser?.uid], data),
     refresh: async () => {
       // Pick up a fresh email_verified claim, then reload the account.

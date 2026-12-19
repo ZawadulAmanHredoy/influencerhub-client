@@ -26,3 +26,22 @@ export function cld(url, transform = 'c_fill,w_600,h_750,q_auto,f_auto') {
   if (!url || !url.includes('/upload/')) return url;
   return url.replace('/upload/', `/upload/${transform}/`);
 }
+
+// Hire posts. Keys must match the server's constants.js.
+export const INDUSTRY_LABELS = {
+  fashion: 'Fashion', beauty: 'Beauty', travel: 'Travel', food: 'Food', tech: 'Tech', fitness: 'Fitness',
+  lifestyle: 'Lifestyle', education: 'Education', gaming: 'Gaming', parenting: 'Parenting', health: 'Health',
+  finance: 'Finance', automotive: 'Automotive', real_estate: 'Real estate', other: 'Other',
+};
+export const INDUSTRIES = Object.keys(INDUSTRY_LABELS);
+
+export const VIDEO_LENGTH_LABELS = {
+  under_15s: 'Under 15 seconds', '15_30s': '15 to 30 seconds', '30_60s': '30 to 60 seconds',
+  '1_3m': '1 to 3 minutes', '3_10m': '3 to 10 minutes', over_10m: 'Over 10 minutes',
+};
+export const VIDEO_LENGTHS = Object.keys(VIDEO_LENGTH_LABELS);
+
+export const CONTENT_TYPE_LABELS = { review: 'Review or try-on', unboxing: 'Unboxing', tutorial: 'Tutorial', vlog: 'Vlog', shoutout: 'Shout-out', other: 'Other' };
+export const CONTENT_TYPES = Object.keys(CONTENT_TYPE_LABELS);
+
+export const platformList = (ps = []) => ps.map((p) => PLATFORM_LABELS[p] || p).join(', ');

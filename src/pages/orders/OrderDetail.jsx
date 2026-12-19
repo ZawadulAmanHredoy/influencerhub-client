@@ -114,7 +114,6 @@ function BrandActions({ order, act }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState(null);
   const [text, setText] = useState('');
-  const [rating, setRating] = useState(0);
   const left = order.package.revisions - order.revisionsUsed;
 
   if (order.status === 'awaiting_payment') {
@@ -162,20 +161,41 @@ function BrandActions({ order, act }) {
     );
   }
   if (order.status === 'completed' && !order.reviewed) {
-    return (
-      <Card title="Approved. The creator has been paid." tone="green">
-        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act.run('review', { rating, comment: text.trim() || undefined }); }}>
-          <span className="text-sm text-ink-2">How was working with this creator?</span>
-          <Stars value={rating} onChange={setRating} />
-          <label className="sr-only" htmlFor="rv">Comment</label>
-          <textarea id="rv" rows={3} maxLength={1000} className="input" placeholder="Share a few words (optional)" value={text} onChange={(e) => setText(e.target.value)} />
-          {act.error && <Alert>{act.error}</Alert>}
-          <button type="submit" className="btn-dark self-start" disabled={!rating || act.busy}>Post review</button>
-        </form>
-      </Card>
-    );
+    return <ReviewForm act={act} title="Approved. The creator has been paid." prompt="How was working with this creator?" />;
   }
   return null;
+}
+
+function ReviewForm({ act, title, prompt }) {
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState('');
+  return (
+    <Card title={title} tone="green">
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act.run('review', { rating, comment: text.trim() || undefined }); }}>
+        <span className="text-sm text-ink-2">{prompt}</span>
+        <Stars value={rating} onChange={setRating} />
+        <label className="sr-only" htmlFor="rv">Comment</label>
+        <textarea id="rv" rows={3} maxLength={1000} className="input" placeholder="Share a few words (optional). Don't include contact details." value={text} onChange={(e) => setText(e.target.value)} />
+        <p className="text-xs text-muted">Your review stays hidden until the other side reviews too, or 14 days pass.</p>
+        {act.error && <Alert>{act.error}</Alert>}
+        <button type="submit" className="btn-dark self-start" disabled={!rating || act.busy}>Post review</button>
+      </form>
+    </Card>
+  );
+}
+
+function ReviewCard({ title, review, pendingText }) {
+  return (
+    <Card title={title}>
+      {review ? (
+        <>
+          <p className="text-lg text-[#B86E00]" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="text-[#D5D6DD]">{'★'.repeat(5 - review.rating)}</span></p>
+          {review.comment && <p className="text-ink-2">{review.comment}</p>}
+          {!review.public && <p className="text-xs text-muted">Hidden from others until both sides review, or until {formatDate(review.publicAt)}.</p>}
+        </>
+      ) : <p className="text-sm text-muted">{pendingText}</p>}
+    </Card>
+  );
 }
 
 function CreatorActions({ order, act }) {
@@ -201,6 +221,9 @@ function CreatorActions({ order, act }) {
     );
   }
   if (order.status === 'in_progress' || order.status === 'revision_requested') return <DeliverForm order={order} act={act} />;
+  if (order.status === 'completed' && !order.creatorReviewed) {
+    return <ReviewForm act={act} title="Completed. Your earnings are on their way." prompt="How was working with this brand?" />;
+  }
   return null;
 }
 
@@ -250,7 +273,7 @@ export default function OrderDetail({ side: routeSide }) {
   if (isPending) return <PageSpinner />;
   if (error) return <EmptyState title="Order not found" />;
 
-  const { order, side, review, payment } = data;
+  const { order, side, review, brandReview, payment } = data;
   const other = side === 'creator' ? (order.brandProfile?.companyName || 'Brand') : order.creator?.displayName;
   const canDispute = side !== 'admin' && ['in_progress', 'revision_requested'].includes(order.status) && !disputing;
 
@@ -292,11 +315,13 @@ export default function OrderDetail({ side: routeSide }) {
             </Card>
           )}
 
-          {review && (
-            <Card title="Review">
-              <p className="text-lg text-[#B86E00]" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="text-[#D5D6DD]">{'★'.repeat(5 - review.rating)}</span></p>
-              {review.comment && <p className="text-ink-2">{review.comment}</p>}
-            </Card>
+          {order.status === 'completed' && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <ReviewCard title={side === 'brand' ? 'Your review of the creator' : 'Brand\'s review'} review={review}
+                pendingText={side === 'brand' ? 'You haven\'t reviewed this creator yet.' : order.reviewed ? 'The brand has reviewed you. Leave your review to see it now, or it shows in 14 days.' : 'The brand hasn\'t reviewed yet.'} />
+              <ReviewCard title={side === 'creator' ? 'Your review of the brand' : 'Creator\'s review'} review={brandReview}
+                pendingText={side === 'creator' ? 'You haven\'t reviewed this brand yet.' : order.creatorReviewed ? 'The creator has reviewed you. Leave your review to see it now, or it shows in 14 days.' : 'The creator hasn\'t reviewed yet.'} />
+            </div>
           )}
 
           <Card title="Brief">

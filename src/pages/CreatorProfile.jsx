@@ -9,16 +9,18 @@ import { useAuth } from '../auth/AuthProvider';
 
 export default function CreatorProfile() {
   const { slug } = useParams();
-  const { account, firebaseUser } = useAuth();
+  const { account, firebaseUser, loading } = useAuth();
   const navigate = useNavigate();
   const message = useMutation({
     mutationFn: (creatorId) => api('/conversations', { method: 'POST', body: { creatorId } }),
     onSuccess: ({ conversation }) => navigate(`/brand/messages/${conversation._id}`),
   });
-  const { data, isPending, error } = useQuery({ queryKey: ['creator', slug], queryFn: () => api(`/creators/${slug}`) });
+  const { data, isPending, error } = useQuery({ queryKey: ['creator', slug], queryFn: () => api(`/creators/${slug}`), enabled: !loading && !!firebaseUser, retry: (n, e) => !e?.status && n < 2 });
   const [tab, setTab] = useState('all');
 
-  if (isPending) return <PageSpinner />;
+  if (!loading && !firebaseUser) return <div className="mx-auto max-w-xl px-6 py-16"><EmptyState title="Log in to see this creator" action={<div className="flex flex-wrap justify-center gap-3"><Link to="/login" state={{ from: `/c/${slug}` }} className="btn-primary">Log in</Link><Link to="/signup?role=brand" className="btn-outline">Create a brand account</Link></div>}>Creator profiles are open to signed-in brands.</EmptyState></div>;
+  if (loading || isPending) return <PageSpinner />;
+  if (error?.details?.code === 'plan_limit') return <div className="mx-auto max-w-xl px-6 py-16"><EmptyState title="This creator is outside your plan" action={<div className="flex flex-wrap justify-center gap-3"><Link to="/brand/billing" className="btn-primary">See plans</Link><Link to="/brand/hire-posts/new" className="btn-outline">Post a hire</Link></div>}>Upgrade to see more creators. If this creator applies to one of your hire posts, you can see their profile on any plan.</EmptyState></div>;
   if (error) return <div className="mx-auto max-w-xl px-6 py-16"><EmptyState title="Creator not found" action={<Link to="/creators" className="btn-primary">Browse creators</Link>} /></div>;
 
   const { profile: p, portfolio, packages, reviews = [] } = data;

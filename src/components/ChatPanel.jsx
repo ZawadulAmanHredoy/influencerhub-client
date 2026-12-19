@@ -29,7 +29,7 @@ export default function ChatPanel({ conversationId, className = '' }) {
   return (
     <div className={`flex min-h-0 flex-col gap-3 ${className}`}>
       {data && !data.contactsVisible && (
-        <p className="rounded-lg bg-soft px-3 py-2 text-xs text-muted">For your safety, phone numbers and emails are hidden until an order is accepted. Keep payments on InfluencerHub.</p>
+        <p className="rounded-lg bg-soft px-3 py-2 text-xs text-muted">For your safety, phone numbers, emails and links are always hidden. Keep chat and payments on InfluencerHub.</p>
       )}
       <div className="flex max-h-[420px] min-h-[160px] flex-1 flex-col gap-2 overflow-y-auto pr-1" aria-live="polite">
         {isPending ? <Spinner /> : data.items.length === 0 ? <p className="text-sm text-muted">No messages yet. Say hello.</p> : data.items.map((m) => {

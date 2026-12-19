@@ -56,7 +56,7 @@ export default function Checkout() {
         <section className="card flex min-w-0 flex-[999_1_520px] flex-col gap-5 p-6" aria-labelledby="brief">
           <div>
             <h2 id="brief" className="text-xl font-bold">Your brief</h2>
-            <p className="text-sm text-muted">Tell the creator what to make. Contact details are hidden until they accept.</p>
+            <p className="text-sm text-muted">Tell the creator what to make. Don't include phone numbers, emails or links. All contact stays on InfluencerHub.</p>
           </div>
           <Field label="What are you promoting?" id="product" hint="Product, service, page or event.">
             <input id="product" required minLength={3} maxLength={300} className="input" value={brief.product} onChange={(e) => set('product', e.target.value)} />

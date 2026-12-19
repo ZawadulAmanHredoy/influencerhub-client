@@ -1,4 +1,6 @@
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { useAuth } from '../auth/AuthProvider';
+import { limitText } from './Pricing';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { DIVISIONS, NICHES, PLATFORMS, PLATFORM_LABELS, LANGUAGES, nicheLabel } from '../lib/format';
@@ -21,7 +23,31 @@ const FOLLOWER_PRESETS = [
 ];
 const SORTS = { newest: 'Newest', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', followers: 'Most followers' };
 
+function BrowseGate({ firebaseUser, account, loading }) {
+  if (loading) return <div className="flex justify-center py-16 text-brand"><Spinner className="h-8 w-8" /></div>;
+  const creator = account?.role === 'creator';
+  return (
+    <div className="mx-auto max-w-xl px-6 py-16">
+      <EmptyState
+        title={creator ? 'Browsing creators is for brands' : 'Log in as a brand to browse creators'}
+        action={creator
+          ? <Link to="/creator/work" className="btn-primary">Find hire posts</Link>
+          : <div className="flex flex-wrap justify-center gap-3"><Link to="/login" state={{ from: '/creators' }} className="btn-primary">Log in</Link><Link to="/signup?role=brand" className="btn-outline">Create a brand account</Link></div>}
+      >
+        {creator ? 'Creators find work on hire posts from brands.' : firebaseUser ? 'Choose the brand role to see creators.' : 'A free brand account shows 10 creators. Paid plans show more.'}
+      </EmptyState>
+    </div>
+  );
+}
+
 export default function Browse() {
+  const { firebaseUser, account, loading } = useAuth();
+  const allowed = !!firebaseUser && ['brand', 'admin'].includes(account?.role);
+  if (!allowed) return <BrowseGate firebaseUser={firebaseUser} account={account} loading={loading} />;
+  return <BrowseList />;
+}
+
+function BrowseList() {
   const [params, setParams] = useSearchParams();
   const get = (k) => params.get(k) || '';
   const query = Object.fromEntries(params.entries());
@@ -51,7 +77,12 @@ export default function Browse() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-10">
-      <h1 className="text-3xl font-bold md:text-4xl">Browse creators</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-3xl font-bold md:text-4xl">Browse creators</h1>
+        {data?.plan && (
+          <p className="text-sm text-muted"><span className="chip mr-2 bg-brand-tint text-brand-dark">{data.plan.name} plan</span>{limitText(data.plan.visibleCreators, 'creator', 'creators')} shown · <Link to="/brand/billing" className="font-semibold text-brand">Change plan</Link></p>
+        )}
+      </div>
 
       <form role="search" className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-line bg-soft p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => { e.preventDefault(); set({ q: new FormData(e.currentTarget).get('q') }); }}>
         <label className="flex flex-col text-sm font-semibold text-ink-2 sm:col-span-2">Search
@@ -98,6 +129,25 @@ export default function Browse() {
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
             {data.items.map((c) => <CreatorCard key={c._id} c={c} />)}
+          </div>
+        )}
+        {data?.locked > 0 && (
+          <div className="relative mt-5 overflow-hidden rounded-2xl">
+            <div aria-hidden="true" className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5 blur-sm select-none">
+              {Array.from({ length: Math.min(4, data.locked) }, (_, i) => (
+                <div key={i} className="card h-64 bg-gradient-to-b from-brand-tint to-white" />
+              ))}
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center bg-white/60 p-6">
+              <div className="card max-w-md p-6 text-center shadow-lg">
+                <h2 className="text-xl font-bold">{data.locked} more creator{data.locked === 1 ? '' : 's'} match your search</h2>
+                <p className="mt-2 text-muted">Your {data.plan?.name || 'current'} plan shows {limitText(data.plan?.visibleCreators ?? 10, 'creator', 'creators').toLowerCase()}. Creators who apply to your hire posts are always shown.</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                  <Link to="/brand/billing" className="btn-primary">See plans</Link>
+                  <Link to="/brand/hire-posts/new" className="btn-outline">Post a hire instead</Link>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

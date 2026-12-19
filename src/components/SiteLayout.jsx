@@ -22,6 +22,7 @@ export default function SiteLayout() {
               <NavLink to="/creators" className={navCls}>Browse creators</NavLink>
               <Link to="/#how" className="text-[15px] font-medium text-ink-2 hover:text-ink">How it works</Link>
               <Link to="/signup?role=creator" className="text-[15px] font-medium text-ink-2 hover:text-ink">For creators</Link>
+              <NavLink to="/pricing" className={navCls}>Pricing</NavLink>
             </div>
             <div className="flex gap-3">
               {firebaseUser ? (
