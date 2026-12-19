@@ -26,6 +26,9 @@ npm run dev            # http://localhost:5173 (start the server on :5000 too)
 - Notifications bell, creator earnings and payout requests
 - Admin dashboard with revenue, disputes, payout queue and marketplace settings
 
-## Deploy
+## Deploy (Vercel)
 
-Set `VITE_API_URL` to the API origin, add the site's domain to Firebase Auth's authorized domains, and serve `dist/` with a fallback to `index.html`.
+1. Import this repo in Vercel. It detects Vite: build `npm run build`, output `dist`. `vercel.json` sends every path to `index.html`.
+2. Add the environment variables from `.env.example`, and set `VITE_API_URL` to the API's address (for example `https://influencerhub-api.onrender.com`).
+3. In the Firebase console, add the site's domain under Authentication › Settings › Authorized domains, or sign-in will fail.
+4. On the API, set `CLIENT_ORIGIN` and `CLIENT_URL` to the site's address.

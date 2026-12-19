@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { uploadMedia } from '../../lib/upload';
@@ -242,6 +242,8 @@ export default function OrderDetail({ side: routeSide }) {
     enabled: routeSide !== 'admin' && Boolean(data),
   });
   const act = useAction(id);
+  const [params] = useSearchParams();
+  const paymentResult = params.get('payment');
   const [disputing, setDisputing] = useState(false);
   const [reason, setReason] = useState('');
 
@@ -265,6 +267,9 @@ export default function OrderDetail({ side: routeSide }) {
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+          {paymentResult === 'success' && order.status !== 'awaiting_payment' && <Alert kind="success">Payment received. The creator has been asked to accept your order.</Alert>}
+          {(paymentResult === 'failed' || paymentResult === 'cancelled') && order.status === 'awaiting_payment' && <Alert kind="warn">The payment {paymentResult === 'cancelled' ? 'was cancelled' : "didn't go through"}. You can try again below.</Alert>}
+          {paymentResult === 'checking' && order.status === 'awaiting_payment' && <Alert kind="info">We're confirming your payment with the gateway. This page updates in a moment.</Alert>}
           {side === 'brand' && <BrandActions order={order} act={act} />}
           {side === 'creator' && <CreatorActions order={order} act={act} />}
           {side === 'admin' && <AdminResolve order={order} id={id} />}

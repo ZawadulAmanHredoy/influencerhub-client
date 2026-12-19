@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth, homeFor } from '../auth/AuthProvider';
-import { Logo } from './ui';
+import { Logo, PageSpinner } from './ui';
 
 export default function SiteLayout() {
   const { firebaseUser, account, signOut } = useAuth();
@@ -39,7 +39,7 @@ export default function SiteLayout() {
           </div>
         </nav>
       </header>
-      <main className="flex-1"><Outlet /></main>
+      <main className="flex-1"><Suspense fallback={<PageSpinner />}><Outlet /></Suspense></main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-6 px-6 py-8 text-sm text-muted">
           <span>© {new Date().getFullYear()} InfluencerHub</span>

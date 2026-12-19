@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { useAuth, homeFor } from './auth/AuthProvider';
 import { RequireAuth, GuestOnly } from './auth/guards';
@@ -11,24 +12,26 @@ import Signup from './pages/auth/Signup';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import VerifyEmail from './pages/auth/VerifyEmail';
 import Welcome from './pages/auth/Welcome';
-import CreatorOverview from './pages/creator/Overview';
-import EditProfile from './pages/creator/EditProfile';
-import Portfolio from './pages/creator/Portfolio';
-import Packages from './pages/creator/Packages';
-import Payout from './pages/creator/Payout';
-import BrandHome from './pages/brand/BrandHome';
-import CompanyProfile from './pages/brand/CompanyProfile';
-import Approvals from './pages/admin/Approvals';
-import AdminDashboard from './pages/admin/Dashboard';
-import AdminPayouts from './pages/admin/Payouts';
-import AdminSettings from './pages/admin/Settings';
-import Earnings from './pages/creator/Earnings';
-import Checkout from './pages/orders/Checkout';
-import TestPayment from './pages/orders/TestPayment';
-import OrdersList from './pages/orders/OrdersList';
-import OrderDetail from './pages/orders/OrderDetail';
-import Messages from './pages/messages/Messages';
-import { NotFound, Placeholder } from './pages/Static';
+const CreatorOverview = lazy(() => import('./pages/creator/Overview'));
+const EditProfile = lazy(() => import('./pages/creator/EditProfile'));
+const Portfolio = lazy(() => import('./pages/creator/Portfolio'));
+const Packages = lazy(() => import('./pages/creator/Packages'));
+const Payout = lazy(() => import('./pages/creator/Payout'));
+const BrandHome = lazy(() => import('./pages/brand/BrandHome'));
+const CompanyProfile = lazy(() => import('./pages/brand/CompanyProfile'));
+const Approvals = lazy(() => import('./pages/admin/Approvals'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminPayouts = lazy(() => import('./pages/admin/Payouts'));
+const AdminSettings = lazy(() => import('./pages/admin/Settings'));
+const Earnings = lazy(() => import('./pages/creator/Earnings'));
+const Checkout = lazy(() => import('./pages/orders/Checkout'));
+const TestPayment = lazy(() => import('./pages/orders/TestPayment'));
+const OrdersList = lazy(() => import('./pages/orders/OrdersList'));
+const OrderDetail = lazy(() => import('./pages/orders/OrderDetail'));
+const Messages = lazy(() => import('./pages/messages/Messages'));
+import { NotFound } from './pages/Static';
+import { PageSpinner } from './components/ui';
+import { Terms, Privacy, RefundPolicy } from './pages/Legal';
 
 function AccountRedirect() {
   const { account } = useAuth();
@@ -42,9 +45,9 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/creators', element: <Browse /> },
       { path: '/c/:slug', element: <CreatorProfile /> },
-      { path: '/terms', element: <Placeholder title="Terms of service" /> },
-      { path: '/privacy', element: <Placeholder title="Privacy policy" /> },
-      { path: '/refund-policy', element: <Placeholder title="Refund policy" /> },
+      { path: '/terms', element: <Terms /> },
+      { path: '/privacy', element: <Privacy /> },
+      { path: '/refund-policy', element: <RefundPolicy /> },
       { path: '*', element: <NotFound /> },
     ],
   },
@@ -122,5 +125,9 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<PageSpinner />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }

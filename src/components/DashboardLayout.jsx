@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
-import { Logo } from './ui';
+import { Logo, PageSpinner } from './ui';
 import NotificationBell from './NotificationBell';
 
 const MENUS = {
@@ -58,7 +58,7 @@ export default function DashboardLayout({ role }) {
           </div>
         </div>
       </nav>
-      <main className="min-w-0 flex-1 p-5 md:p-8"><Outlet /></main>
+      <main className="min-w-0 flex-1 p-5 md:p-8"><Suspense fallback={<PageSpinner />}><Outlet /></Suspense></main>
     </div>
   );
 }
