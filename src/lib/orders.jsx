@@ -1,16 +1,18 @@
-// Labels and colours for order statuses, per viewer.
+import { Badge } from '../components/ui';
+
+// Labels and tones for order statuses, per viewer. Tones map to the design tokens (shades of purple; red for disputes).
 export const STATUS = {
-  awaiting_payment: { label: 'Awaiting payment', bg: '#F1F1F5', fg: '#3D3F4A' },
-  pending_acceptance: { label: 'Waiting for creator', brandLabel: 'Waiting for creator', creatorLabel: 'New request', bg: '#FFF6E0', fg: '#7A4E00' },
-  in_progress: { label: 'In progress', bg: '#ECE8FF', fg: '#3A22B0' },
-  delivered: { label: 'Delivered', brandLabel: 'Needs your approval', creatorLabel: 'Waiting for approval', bg: '#FFF6E0', fg: '#7A4E00' },
-  revision_requested: { label: 'Revision requested', bg: '#FFE9DD', fg: '#8A3A14' },
-  completed: { label: 'Completed', bg: '#E3F5EC', fg: '#13603F' },
-  declined: { label: 'Declined', bg: '#F1F1F5', fg: '#5A5C66' },
-  expired: { label: 'Expired', bg: '#F1F1F5', fg: '#5A5C66' },
-  cancelled: { label: 'Cancelled', bg: '#F1F1F5', fg: '#5A5C66' },
-  disputed: { label: 'In dispute', bg: '#FDECEC', fg: '#B42318' },
-  refunded: { label: 'Refunded', bg: '#F1F1F5', fg: '#5A5C66' },
+  awaiting_payment: { label: 'Awaiting payment', tone: 'neutral' },
+  pending_acceptance: { label: 'Waiting for creator', brandLabel: 'Waiting for creator', creatorLabel: 'New request', tone: 'warning' },
+  in_progress: { label: 'In progress', tone: 'info' },
+  delivered: { label: 'Delivered', brandLabel: 'Needs your approval', creatorLabel: 'Waiting for approval', tone: 'warning' },
+  revision_requested: { label: 'Revision requested', tone: 'orange' },
+  completed: { label: 'Completed', tone: 'success' },
+  declined: { label: 'Declined', tone: 'neutral' },
+  expired: { label: 'Expired', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+  disputed: { label: 'In dispute', tone: 'danger' },
+  refunded: { label: 'Refunded', tone: 'neutral' },
 };
 
 export function statusLabel(status, side) {
@@ -20,11 +22,7 @@ export function statusLabel(status, side) {
 
 export function StatusBadge({ status, side }) {
   const s = STATUS[status] || STATUS.cancelled;
-  return (
-    <span className="inline-flex rounded-full px-3 py-1 text-sm font-bold" style={{ background: s.bg, color: s.fg }}>
-      {statusLabel(status, side)}
-    </span>
-  );
+  return <Badge tone={s.tone}>{statusLabel(status, side)}</Badge>;
 }
 
 export const STEPS = ['Paid', 'Accepted', 'Delivered', 'Approved'];
@@ -43,3 +41,27 @@ export function timeLeft(date) {
   if (h >= 1) return `${h} hours`;
   return `${Math.max(1, Math.floor(ms / 60000))} minutes`;
 }
+
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const time = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** Short time for lists: the time today, "Yesterday", or the date. */
+export function shortWhen(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  const now = new Date();
+  if (sameDay(d, now)) return time(d);
+  if (sameDay(d, new Date(now.getTime() - 86400000))) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+/** Day heading for a chat: Today, Yesterday, or the full date. */
+export function dayLabel(value) {
+  const d = new Date(value);
+  const now = new Date();
+  if (sameDay(d, now)) return 'Today';
+  if (sameDay(d, new Date(now.getTime() - 86400000))) return 'Yesterday';
+  return formatDate(d);
+}
+
+export const clockTime = (value) => (value ? time(new Date(value)) : '');

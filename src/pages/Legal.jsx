@@ -2,13 +2,13 @@
 // should be checked by a lawyer before launch.
 import { Link } from 'react-router';
 
-const UPDATED = '19 December 2026';
+const UPDATED = '20 December 2026';
 
 function Page({ title, children }) {
   return (
-    <article className="mx-auto max-w-3xl px-6 py-12 leading-relaxed text-ink-2 [&_h2]:mb-2 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
-      <h1 className="text-3xl font-bold text-ink md:text-4xl">{title}</h1>
-      <p className="text-sm text-muted">Last updated {UPDATED}</p>
+    <article className="page max-w-[48rem] animate-rise py-[clamp(2.5rem,7vw,5rem)] leading-relaxed text-ink-2 [&_a]:font-semibold [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-10 [&_h2]:mb-2 [&_h2]:font-display [&_h2]:text-h2 [&_h2]:font-bold [&_h2]:text-ink [&_li]:mt-1.5 [&_li]:marker:text-brand [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
+      <h1 className="font-display text-display font-extrabold text-ink">{title}</h1>
+      <p className="mt-3 text-sm text-muted">Last updated {UPDATED}</p>
       {children}
       <h2>Contact</h2>
       <p>[Registered business name], [address], Bangladesh. Trade licence [number]. Email [support email]. Phone [support phone].</p>
@@ -37,7 +37,7 @@ export function Terms() {
       <h2>Fees</h2>
       <p>Brands pay a service fee on top of the package price, and we keep a commission from the creator's earnings. Current rates are shown at checkout and in the creator dashboard. We may change them for future orders.</p>
       <h2>Keep deals on InfluencerHub</h2>
-      <p>Do not ask for or share phone numbers, emails or other contact details to arrange payment outside the site. Contact details are hidden in chat until an order is accepted. Accounts that move deals off the site may be closed.</p>
+      <p>Do not ask for or share phone numbers, emails or other contact details to arrange payment outside the site. Phone numbers, emails and links are always hidden in chat, before and after an order is accepted. Accounts that move deals off the site may be closed.</p>
       <h2>Content and rights</h2>
       <ul>
         <li>Creators confirm they own or have permission for everything they upload and deliver, including music, footage and people shown.</li>
@@ -115,7 +115,7 @@ export function RefundPolicy() {
       <h2>How refunds are paid</h2>
       <p>Refunds go back to the payment method used, through our payment gateway. They usually arrive within [7 to 10] working days, depending on the bank or mobile wallet.</p>
       <h2>Cancelling before payment</h2>
-      <p>You can cancel an order that you haven't paid for at any time, from the order page. See also our <Link to="/terms" className="text-brand underline">Terms of service</Link>.</p>
+      <p>You can cancel an order that you haven't paid for at any time, from the order page. See also our <Link to="/terms">Terms of service</Link>.</p>
     </Page>
   );
 }

@@ -1,49 +1,499 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-display: "Space Grotesk", Inter, sans-serif;
-  --color-ink: #14151A;
-  --color-ink-2: #3D3F4A;
-  --color-muted: #5A5C66;
-  --color-line: #E7E7EE;
-  --color-soft: #FAFAFC;
-  --color-brand: #5B3DF5;
-  --color-brand-dark: #3A22B0;
-  --color-brand-soft: #F6F4FF;
-  --color-brand-tint: #ECE8FF;
-  --color-sun: #FFB547;
-  --color-ok: #1F8A5B;
+/* Short windows (a laptop browser is often only about 600px tall inside): short: tightens, tiny: drops extras. */
+@custom-variant short (@media (max-height: 780px));
+@custom-variant tiny (@media (max-height: 680px));
+
+/*
+  Design tokens. Raw values live in :root; there is one theme (light), no dark mode.
+  Each text and background pair meets WCAG AA (4.5:1); input borders and focus rings meet 3:1.
+
+  Two colours only: deep purple #240729 and white. Everything else is one of them mixed into the other.
+  - White pages and cards, purple text, purple primary buttons, a purple sidebar, footer and bands.
+  - Tints (purple mixed into white, or white into purple) carry hover, soft panels, borders and selected rows.
+  - The one exception is red (danger-*), kept for errors and destructive buttons so they can't be missed.
+  - brand, accent, success, warning, orange and info all map onto the purple pair; the old names stay so
+    existing classes keep working.
+  - Anything inside .on-dark (the sidebar, the footer, purple bands) flips the brand values,
+    so a "primary" control there is white with purple text.
+*/
+:root {
+  color-scheme: light;
+  --purple: #240729;
+  --white: #FFFFFF;
+
+  --canvas: #FBFAFB;
+  --surface: #FFFFFF;
+  --surface-2: #F7F6F8;
+  --surface-3: #F0EEF0;
+  --ink: #240729;
+  --ink-2: #3A203E;
+  --muted: #614C65;
+  --subtle: #715E74;
+  --line: #E9E6EA;
+  --line-strong: #928394;
+
+  --brand: #240729;
+  --brand-strong: #3A203E;
+  --brand-fg: #240729;
+  --brand-soft: #F4F3F4;
+  --brand-tint: #E0DCE1;
+  --on-brand: #FFFFFF;
+
+  --accent: #240729;
+  --accent-strong: #3A203E;
+  --accent-fg: #240729;
+  --accent-soft: #F4F3F4;
+  --accent-tint: #E0DCE1;
+  --on-accent: #FFFFFF;
+
+
+  --success: #240729;
+  --success-strong: #3A203E;
+  --success-fg: #240729;
+  --success-soft: #E9E6EA;
+  --warning-fg: #240729;
+  --warning-soft: #F0EEF0;
+  --orange-fg: #240729;
+  --orange-soft: #D8D2D8;
+  --danger: #B42318;
+  --danger-strong: #912018;
+  --danger-fg: #B42318;
+  --danger-soft: #FDECEC;
+  --info-fg: #240729;
+
+  --sidebar: #240729;
+  --sidebar-2: #3A203E;
+  --sidebar-line: #472F4B;
+  --sidebar-text: #DEDADF;
+  --sidebar-muted: #B9B0BB;
+  --sidebar-active: rgb(255 255 255 / 0.12);
+  --sidebar-accent: #FFFFFF;
+
+  --focus: #240729;
+  --focus-on-dark: #FFFFFF;
+
+  --shadow-color: 36 7 41;
+  /* Overlays on photos and video: purple, not black. */
+  --scrim: #240729;
+
+  --tint-tiktok: #F0EEF0;
+  --tint-instagram: #E9E6EA;
+  --tint-youtube: #E0DCE1;
+  --tint-facebook: #F4F3F4;
+}
+
+/* Purple surfaces: primary controls and highlights turn white with purple text. */
+.on-dark {
+  --brand: #FFFFFF;
+  --brand-strong: #EDEBEE;
+  --brand-fg: #FFFFFF;
+  --brand-soft: rgb(255 255 255 / 0.08);
+  --brand-tint: rgb(255 255 255 / 0.16);
+  --on-brand: #240729;
+  --accent: #FFFFFF;
+  --accent-fg: #FFFFFF;
+  --on-accent: #240729;
+  --success: #FFFFFF;
+  --success-fg: #FFFFFF;
+  --focus: #FFFFFF;
+}
+
+/* A white panel inside a purple surface (a search box in the hero): back to purple controls. */
+.on-light {
+  --brand: #240729;
+  --brand-strong: #3A203E;
+  --brand-fg: #240729;
+  --brand-soft: #F4F3F4;
+  --brand-tint: #E0DCE1;
+  --on-brand: #FFFFFF;
+  --accent: #240729;
+  --accent-fg: #240729;
+  --on-accent: #FFFFFF;
+  --success: #240729;
+  --success-fg: #240729;
+  --focus: #240729;
+}
+
+/*
+  Taka sign (৳, U+09F3). Inter and Schibsted Grotesk have no Bengali glyphs, so without this the
+  sign came from whatever fallback font the system had. These faces load Noto Sans Bengali for that
+  one character only (unicode-range), as Google Fonts' 4 KB subset made with text=৳
+  (css2?family=Noto+Sans+Bengali:wght@400;600;700;800&text=%E0%A7%B3), a variable font used here
+  from 400 to 800, the weights amounts use. If Google ever changes that file's URL, request that
+  CSS again and copy the new src.
+
+  size-adjust makes the sign as tall as each font's digits (৳ is 0.773em in Noto; flat digits are
+  0.7275em in Inter and 0.7031em in Schibsted Grotesk). The ascent and descent overrides are the
+  main font's own line metrics divided by size-adjust, so the sign sits on the same baseline and
+  never makes a line taller.
+*/
+@font-face {
+  font-family: "Taka Sans";
+  src: url("https://fonts.gstatic.com/l/font?kit=Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mcIM2ueZHCM&skey=fbd591d36ac72379&v=v33") format("woff2");
+  unicode-range: U+09F3;
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  size-adjust: 94%;
+  ascent-override: 103.06%;
+  descent-override: 25.66%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Taka Display";
+  src: url("https://fonts.gstatic.com/l/font?kit=Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mcIM2ueZHCM&skey=fbd591d36ac72379&v=v33") format("woff2");
+  unicode-range: U+09F3;
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  size-adjust: 91%;
+  ascent-override: 107.31%;
+  descent-override: 28.33%;
+  line-gap-override: 0%;
+}
+
+@theme inline {
+  /* The Taka faces come first but only cover ৳; every other character falls through to the main font. */
+  --font-sans: "Taka Sans", Inter, system-ui, sans-serif;
+  --font-display: "Taka Display", "Schibsted Grotesk", Inter, system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-soft: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-on-sun: var(--on-brand);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+  --color-on-accent: var(--on-accent);
+
+  /* sun-* are older names for brand. They point at the brand variables directly, so .on-dark flips them too. */
+  --color-sun: var(--brand);
+  --color-sun-strong: var(--brand-strong);
+  --color-sun-fg: var(--brand-fg);
+
+  --color-success: var(--success);
+  --color-success-strong: var(--success-strong);
+  --color-success-fg: var(--success-fg);
+  --color-success-soft: var(--success-soft);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-soft: var(--warning-soft);
+  --color-orange-fg: var(--orange-fg);
+  --color-orange-soft: var(--orange-soft);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-fg: var(--info-fg);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-2: var(--sidebar-2);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  --color-scrim: var(--scrim);
+  --color-tint-tiktok: var(--tint-tiktok);
+  --color-tint-instagram: var(--tint-instagram);
+  --color-tint-youtube: var(--tint-youtube);
+  --color-tint-facebook: var(--tint-facebook);
+
+  /* Fluid type scale: rem bounds with a viewport-based middle. */
+  --text-display: clamp(2.25rem, 1.55rem + 2.9vw, 3.75rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.03em;
+  --text-h1: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-h1--line-height: 1.15;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h3: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --text-h3--line-height: 1.35;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-lead--line-height: 1.6;
+
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.05);
+  --shadow-raise: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 12px 28px -14px rgb(var(--shadow-color) / 0.24);
+  --shadow-pop: 0 2px 6px rgb(var(--shadow-color) / 0.08), 0 24px 48px -18px rgb(var(--shadow-color) / 0.38);
+
+  /*
+    Motion: fast and quiet for routine changes; one authored moment, the money trail filling up to where
+    the money is now. Entrances decelerate (ease-out-expo); exits are instant (elements unmount).
+  */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-rise: rise 0.32s var(--ease-out-expo) both;
+  --animate-fade: fade 0.2s ease-out both;
+  --animate-slide-in: slide-in 0.28s var(--ease-out-expo) both;
+  --animate-pop: pop 0.18s var(--ease-out-expo) both;
+  --animate-fill: fill-x 0.7s var(--ease-out-expo) 0.15s both;
+  --animate-count: count-in 0.5s var(--ease-out-expo) both;
+  --animate-ring: ring 0.9s ease-in-out 0.2s 1;
+  --animate-page: page-in 0.38s var(--ease-out-expo) both;
+  --animate-page-back: page-back 0.38s var(--ease-out-expo) both;
+  --animate-toast: toast-in 0.36s var(--ease-spring) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-settle: settle 14s var(--ease-out-expo) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+/* Popovers and dialogs grow out of where they were opened. */
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-0.25rem) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The money trail's bar fills from the left, up to where the money is now. */
+@keyframes fill-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Page transitions: forward pages come in from the right, Back brings them in from the left. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateX(1.25rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes page-back {
+  from { opacity: 0; transform: translateX(-1.25rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(1rem) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The undo bar empties over the time left to undo. */
+@keyframes shrink-x {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* A background photo eases from a slight zoom to rest when the page opens. */
+@keyframes settle {
+  from { transform: scale(1.08); }
+  to { transform: none; }
+}
+
+/* Hero cards drift gently. */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.5rem); }
+}
+
+/* Skeletons: a soft light sweeps across the placeholder while content loads. */
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* The bell swings once when new notifications arrive. */
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-11deg); }
+  60% { transform: rotate(7deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+/* Amounts settle into place. */
+@keyframes count-in {
+  from { opacity: 0; transform: translateY(0.35em); }
+  to { opacity: 1; transform: none; }
 }
 
 @layer base {
-  body { @apply bg-white text-ink antialiased; }
-  h1, h2, h3 { @apply font-display; }
-  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  html { background: var(--canvas); -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-canvas font-sans text-ink antialiased; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { @apply font-display text-balance; }
+  ::selection { background: var(--accent-tint); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: var(--focus-on-dark); }
+  .on-dark .on-light :focus-visible { outline-color: var(--focus); }
+  dialog { color: var(--ink); }
+  dialog::backdrop { background: rgb(36 7 41 / 0.55); backdrop-filter: blur(3px); }
+  img, video { max-width: 100%; }
 }
 
+/*
+  Reduced motion keeps the meaning and drops the movement: every entrance becomes a short fade,
+  the trail bar appears already filled, and colour and opacity transitions still confirm actions.
+*/
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes count-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fill-x { from { opacity: 0.4; } to { opacity: 1; } }
+  @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes page-back { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes float { from { transform: none; } to { transform: none; } }
+  @keyframes settle { from { transform: none; } to { transform: none; } }
+  @keyframes shimmer { from { background-position: 50% 0; } to { background-position: 50% 0; } }
+  @keyframes ring { from { transform: none; } to { transform: none; } }
+  *, *::before, *::after {
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Layout */
+@utility page {
+  @apply mx-auto w-full max-w-[75rem] px-[clamp(1rem,4vw,2rem)];
+}
+
+@utility section-y {
+  @apply py-[clamp(3rem,7vw,5.5rem)];
+}
+
+/* Controls (44px tall at minimum) */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-[1.125rem] text-[0.9375rem] font-semibold transition duration-150 ease-out select-none motion-safe:active:scale-[0.97] motion-safe:active:duration-75 disabled:pointer-events-none disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand text-white hover:bg-brand-dark;
+  @apply btn bg-brand font-bold text-on-brand shadow-card hover:bg-brand-strong;
 }
 
 @utility btn-dark {
-  @apply btn bg-ink text-white hover:bg-ink-2;
+  @apply btn bg-ink text-canvas hover:opacity-90;
 }
 
 @utility btn-outline {
-  @apply btn border border-[#DADAE3] bg-white text-ink hover:bg-soft;
+  @apply btn border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2;
 }
 
 @utility btn-ghost {
-  @apply btn text-ink hover:bg-soft;
+  @apply btn text-ink hover:bg-surface-2;
+}
+
+@utility btn-success {
+  @apply btn bg-success text-on-brand hover:bg-success-strong;
+}
+
+@utility btn-danger {
+  @apply btn bg-danger text-white hover:bg-danger-strong;
+}
+
+@utility btn-danger-ghost {
+  @apply btn text-danger-fg hover:bg-danger-soft;
+}
+
+/* Same as btn-primary; kept so older markup keeps working. */
+@utility btn-sun {
+  @apply btn-primary;
 }
 
 @utility card {
-  @apply rounded-2xl border border-line bg-white;
+  @apply rounded-2xl border border-line bg-surface shadow-card;
+}
+
+/* Hover never moves the card itself (it would slide out from under the pointer); it lifts by shadow and border. */
+@utility card-hover {
+  @apply transition duration-200 hover:border-line-strong/40 hover:shadow-raise;
+}
+
+/*
+  Mouse spotlight: a soft purple light under the pointer (position from --mx/--my, set by useSpotlight).
+  It only shows while hovered with a mouse; on touch it never appears.
+*/
+@utility spotlight {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), rgb(36 7 41 / 0.07), transparent 65%);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before { opacity: 1; }
+  }
+}
+
+/* The same light on purple surfaces, in white. */
+@utility spotlight-light {
+  @apply spotlight;
+  &::before { background: radial-gradient(24rem circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.12), transparent 65%); }
+}
+
+/*
+  Loading placeholder. Light purple on white pages, white tints on purple surfaces (.on-dark).
+  The sweep stops under prefers-reduced-motion and the block simply stays.
+*/
+@utility skeleton {
+  --sk-a: var(--surface-3);
+  --sk-b: var(--surface-2);
+  background: linear-gradient(90deg, var(--sk-a) 0%, var(--sk-a) 30%, var(--sk-b) 50%, var(--sk-a) 70%, var(--sk-a) 100%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  .on-dark & { --sk-a: rgb(255 255 255 / 0.08); --sk-b: rgb(255 255 255 / 0.18); }
+  .on-light & { --sk-a: var(--surface-3); --sk-b: var(--surface-2); }
+}
+
+/* A file drop target: its border turns solid purple and it lifts a little while a file is dragged over it. */
+@utility dropzone {
+  transition: border-color 0.2s, background-color 0.2s, transform 0.3s var(--ease-spring);
+  &[data-drag="over"] { border-color: var(--brand); border-style: solid; background-color: var(--brand-soft); }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-drag="over"] { transform: scale(1.01); }
+  }
+}
+
+/* A list that appears as a list: rows rise in turn, 40ms apart, capped at the fifth row. */
+@utility stagger {
+  & > * { animation: var(--animate-rise); }
+  & > :nth-child(2) { animation-delay: 40ms; }
+  & > :nth-child(3) { animation-delay: 80ms; }
+  & > :nth-child(4) { animation-delay: 120ms; }
+  & > :nth-child(n+5) { animation-delay: 160ms; }
 }
 
 @utility label {
@@ -51,9 +501,111 @@
 }
 
 @utility input {
-  @apply block w-full min-h-11 rounded-xl border border-[#DADAE3] bg-white px-3.5 py-2 text-[15px] text-ink placeholder:text-[#8A8C96] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20;
+  @apply block min-h-11 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-[0.9375rem] text-ink transition placeholder:text-subtle focus:border-accent focus:ring-4 focus:ring-accent/15 focus:outline-none aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 @utility chip {
-  @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
 }
+
+/* Filter pills: pressed state comes from aria-pressed. */
+@utility pill {
+  @apply inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink-2 transition hover:border-line-strong hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-fg;
+}
+
+/* Toggle chips for multi-select options such as categories. */
+@utility toggle {
+  @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink-2 transition hover:border-line-strong hover:text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-fg;
+}
+
+@utility link {
+  @apply font-semibold text-accent-fg underline-offset-4 hover:underline;
+}
+
+
+
+/*
+  Numbers in the display font. Schibsted Grotesk's tabular figures also make the comma and full stop
+  as wide as a digit, so "৳4,500" and "4.8" read like a typewriter. Its normal figures are already
+  close to even width, so numbers set in it use them, and keep tabular figures only in the body font
+  (Inter), whose punctuation stays narrow. Unlayered on purpose, so it wins over the tabular-nums utility.
+*/
+.font-display.tabular-nums,
+.font-display .tabular-nums {
+  font-variant-numeric: normal;
+}
+
+/*
+  Scrollbars, everywhere. Deep purple thumbs on a clear track; white-tinted thumbs on purple surfaces
+  (anything inside .on-dark), so they stay visible there. The page's own scrollbar is the widest (10px on
+  large screens, 8px on smaller laptops); scrolling panels inside the page (the notification list, chat,
+  menus, dialogs) are thinner (6px). On touch screens they shrink to a thin line.
+  Chrome, Edge and Safari draw them from the ::-webkit-scrollbar rules; Firefox, which has no such rules,
+  gets the standard scrollbar-color and scrollbar-width instead. New components pick this up on their own.
+*/
+:root {
+  --sb-thumb: rgb(36 7 41 / 0.42);
+  --sb-thumb-hover: #240729;
+  --sb-track: transparent;
+  --sb-page: 10px;
+  --sb-inner: 6px;
+}
+.on-dark {
+  --sb-thumb: rgb(255 255 255 / 0.32);
+  --sb-thumb-hover: rgb(255 255 255 / 0.7);
+}
+.on-dark .on-light {
+  --sb-thumb: rgb(36 7 41 / 0.42);
+  --sb-thumb-hover: #240729;
+}
+@media (max-width: 1439px) { :root { --sb-page: 8px; } }
+@media (pointer: coarse) { :root { --sb-page: 4px; --sb-inner: 3px; } }
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) var(--sb-track); }
+  @media (min-width: 1440px) and (pointer: fine) { html { scrollbar-width: auto; } }
+}
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: var(--sb-inner); height: var(--sb-inner); }
+  html::-webkit-scrollbar { width: var(--sb-page); height: var(--sb-page); }
+  ::-webkit-scrollbar-track { background: var(--sb-track); }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--sb-thumb);
+    border-radius: 999px;
+    transition: background-color 0.2s;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active { background-color: var(--sb-thumb-hover); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+/* The landing page sets data-hero on <html>: no bounce past the top, where the white page would show above the purple hero. */
+html[data-hero] { overscroll-behavior-y: none; }
+
+/*
+  Frosted glass for the floating navbar: white at about 70% with a blur behind it, so the page shows through
+  softly while the text stays crisp. Over the purple hero it's a little more solid, so it never turns grey.
+  Browsers without backdrop-filter get a plain white bar.
+*/
+@utility glass {
+  background-color: var(--surface);
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: rgb(255 255 255 / var(--glass-alpha, 0.7));
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+  }
+}
+
+/*
+  "How hiring works" step cards: the card and everything in it change on one clock (280ms, one easing),
+  using only properties that don't move anything around it, so passing the pointer across the row is smooth.
+*/
+.step-card,
+.step-card * {
+  transition-property: transform, translate, background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.step-card { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .step-card, .step-card * { transition-duration: 1ms; } }

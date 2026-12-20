@@ -4,37 +4,36 @@ import { api } from '../../lib/api';
 import { formatBDT, INDUSTRY_LABELS, platformList } from '../../lib/format';
 import { formatDate } from '../../lib/orders';
 import { Badge, POST_STATUS } from '../../lib/hire';
-import { EmptyState, PageSpinner } from '../../components/ui';
+import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../../components/ui';
+import { Icon } from '../../components/icons';
 
+/** A brand's hire posts: fixed-price jobs creators apply to. */
 export default function HirePosts() {
-  const { data, isPending, isError } = useQuery({ queryKey: ['hire-posts', 'mine'], queryFn: () => api('/hire-posts/mine') });
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ['hire-posts', 'mine'], queryFn: () => api('/hire-posts/mine') });
+  if (isPending) return <PageSkeleton shape="list" />;
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Hire posts</h1>
-          <p className="text-muted">Post a fixed-price job, let creators apply, and hire one or more of them.</p>
-        </div>
-        <Link to="/brand/hire-posts/new" className="btn-primary">Post a hire</Link>
-      </div>
-      {isPending ? <PageSpinner /> : isError ? <EmptyState title="Could not load your posts">Please try again in a moment.</EmptyState> : data.items.length === 0 ? (
-        <EmptyState title="No hire posts yet" action={<Link to="/brand/hire-posts/new" className="btn-primary">Post a hire</Link>}>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Hire posts" description="Post a fixed-price job, let creators apply, and hire one or more of them."
+        actions={<Link to="/brand/hire-posts/new" className="btn-primary"><Icon name="plus" />Post a hire</Link>} />
+      {isError && !data ? <ErrorState title="Could not load your hire posts" onRetry={refetch} /> : data.items.length === 0 ? (
+        <EmptyState title="No hire posts yet" icon={<Icon name="briefcase" className="h-6 w-6" />} action={<Link to="/brand/hire-posts/new" className="btn-primary">Post a hire</Link>}>
           Describe the videos you need and set a budget. Creators apply, and you pick who to hire.
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-3">
           {data.items.map((p) => (
             <li key={p._id}>
-              <Link to={`/brand/hire-posts/${p._id}`} className="card flex flex-wrap items-center justify-between gap-4 p-5 hover:bg-soft">
-                <div className="min-w-0 flex-[999_1_360px]">
-                  <div className="flex flex-wrap items-center gap-3"><strong className="text-lg">{p.title}</strong><Badge map={POST_STATUS} status={p.status} /></div>
-                  <p className="mt-1 text-sm text-muted">{INDUSTRY_LABELS[p.industry]} · {platformList(p.platforms)} · Applications close {formatDate(p.applyBy)}</p>
+              <Link to={`/brand/hire-posts/${p._id}`} className="group card card-hover flex flex-wrap items-center justify-between gap-4 p-[clamp(1rem,3vw,1.25rem)]">
+                <div className="min-w-0 flex-[999_1_20rem]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><strong className="text-h3 break-words">{p.title}</strong><Badge map={POST_STATUS} status={p.status} /></div>
+                  <p className="mt-1 text-sm text-muted">{[INDUSTRY_LABELS[p.industry], platformList(p.platforms), `Applications close ${formatDate(p.applyBy)}`].filter(Boolean).join(' · ')}</p>
                 </div>
-                <div className="flex flex-[1_1_220px] flex-wrap gap-6 text-sm">
-                  <span><strong className="block text-lg">{p.proposalCount}</strong>applicants</span>
-                  <span><strong className="block text-lg">{p.hiredCount} of {p.slots}</strong>hired</span>
-                  <span><strong className="block text-lg">{formatBDT(p.price)}</strong>per creator</span>
-                </div>
+                <dl className="flex flex-[1_1_14rem] flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+                  <div className="flex flex-col-reverse"><dt>applicants</dt><dd className="font-display text-h3 font-bold text-ink tabular-nums">{p.proposalCount || 0}</dd></div>
+                  <div className="flex flex-col-reverse"><dt>hired</dt><dd className="font-display text-h3 font-bold text-ink tabular-nums">{p.hiredCount || 0} of {p.slots}</dd></div>
+                  <div className="flex flex-col-reverse"><dt>per creator</dt><dd className="font-display text-h3 font-bold text-ink tabular-nums">{formatBDT(p.price)}</dd></div>
+                  <Icon name="chevronRight" className="ml-auto h-5 w-5 transition motion-safe:group-hover:translate-x-0.5 group-hover:text-ink" />
+                </dl>
               </Link>
             </li>
           ))}

@@ -1,25 +1,27 @@
 import { ApiError } from './api';
+import { Badge as UiBadge } from '../components/ui';
+import { Stars as StarRow } from '../components/icons';
 
-// Hire post and proposal statuses, as each side sees them.
+// Hire post and proposal statuses, as each side sees them. Tones are the shared badge tones (purple and white).
 export const POST_STATUS = {
-  awaiting_payment: { label: 'Deposit not paid', bg: '#FFF6E0', fg: '#7A4E00' },
-  open: { label: 'Open', bg: '#E3F5EC', fg: '#13603F' },
-  filled: { label: 'All places hired', bg: '#ECE8FF', fg: '#3A22B0' },
-  closed: { label: 'Closed', bg: '#F1F1F5', fg: '#5A5C66' },
-  cancelled: { label: 'Deleted', bg: '#F1F1F5', fg: '#5A5C66' },
+  awaiting_payment: { label: 'Deposit not paid', tone: 'warning' },
+  open: { label: 'Open', tone: 'success' },
+  filled: { label: 'All places hired', tone: 'info' },
+  closed: { label: 'Closed', tone: 'neutral' },
+  cancelled: { label: 'Deleted', tone: 'neutral' },
 };
 
 export const PROPOSAL_STATUS = {
-  submitted: { label: 'Sent', bg: '#F1F1F5', fg: '#3D3F4A' },
-  shortlisted: { label: 'Shortlisted', bg: '#ECE8FF', fg: '#3A22B0' },
-  declined: { label: 'Not selected', bg: '#F1F1F5', fg: '#5A5C66' },
-  hired: { label: 'Hired', bg: '#E3F5EC', fg: '#13603F' },
-  withdrawn: { label: 'Withdrawn', bg: '#F1F1F5', fg: '#5A5C66' },
+  submitted: { label: 'Sent', tone: 'neutral' },
+  shortlisted: { label: 'Shortlisted', tone: 'info' },
+  declined: { label: 'Not selected', tone: 'neutral' },
+  hired: { label: 'Hired', tone: 'success' },
+  withdrawn: { label: 'Withdrawn', tone: 'neutral' },
 };
 
 export function Badge({ map, status }) {
-  const s = map[status] || { label: status, bg: '#F1F1F5', fg: '#3D3F4A' };
-  return <span className="inline-flex rounded-full px-3 py-1 text-sm font-bold" style={{ background: s.bg, color: s.fg }}>{s.label}</span>;
+  const s = map[status] || { label: status, tone: 'neutral' };
+  return <UiBadge tone={s.tone}>{s.label}</UiBadge>;
 }
 
 /** The message to show for a failed request, including which contact details were refused. */
@@ -44,6 +46,4 @@ export function timeAgo(d) {
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
-export const Stars = ({ rating }) => (
-  <span className="text-[#B86E00]" aria-label={`${rating} out of 5 stars`}>{'★'.repeat(rating)}<span className="text-[#D5D6DD]">{'★'.repeat(5 - rating)}</span></span>
-);
+export const Stars = ({ rating }) => <StarRow value={rating} />;

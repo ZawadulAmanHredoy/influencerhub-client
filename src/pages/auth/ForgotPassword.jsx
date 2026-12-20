@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
-import { Alert, Field, Spinner } from '../../components/ui';
+import { Alert, BusyLabel, Field } from '../../components/ui';
 import AuthCard from './AuthCard';
 import { authMessage } from './authErrors';
 
@@ -29,7 +29,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthCard title="Reset your password" subtitle="We will email you a link to choose a new password." footer={<Link to="/login" className="font-semibold text-brand">Back to log in</Link>}>
+    <AuthCard title="Reset your password" subtitle="We will email you a link to choose a new password." footer={<Link to="/login" className="link">Back to log in</Link>}>
       {sent ? (
         <Alert kind="success">If an account exists for {email}, a reset link is on its way. Check your inbox and spam folder.</Alert>
       ) : (
@@ -38,7 +38,7 @@ export default function ForgotPassword() {
           <Field label="Email" id="email">
             <input id="email" type="email" autoComplete="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? <Spinner /> : 'Send reset link'}</button>
+          <button type="submit" className="btn-primary w-full" disabled={busy}><BusyLabel busy={busy} busyText="Sending…">Send reset link</BusyLabel></button>
         </form>
       )}
     </AuthCard>

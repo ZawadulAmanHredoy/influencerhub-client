@@ -19,7 +19,7 @@ export const DIVISIONS = ['Dhaka', 'Chattogram', 'Rajshahi', 'Khulna', 'Barishal
 
 export const LANGUAGES = ['Bangla', 'English', 'Hindi', 'Urdu', 'Arabic'];
 
-export const PLATFORM_TINTS = { tiktok: '#E4DEFF', instagram: '#FFE3D6', youtube: '#D8F1E6', facebook: '#FFF1C9' };
+export const PLATFORM_TINTS = { tiktok: '#F0EEF0', instagram: '#E9E6EA', youtube: '#E0DCE1', facebook: '#F4F3F4' };
 
 /** Small Cloudinary transform for thumbnails. */
 export function cld(url, transform = 'c_fill,w_600,h_750,q_auto,f_auto') {
@@ -45,3 +45,6 @@ export const CONTENT_TYPE_LABELS = { review: 'Review or try-on', unboxing: 'Unbo
 export const CONTENT_TYPES = Object.keys(CONTENT_TYPE_LABELS);
 
 export const platformList = (ps = []) => ps.map((p) => PLATFORM_LABELS[p] || p).join(', ');
+
+/** "Unlimited hire posts", "1 hire post", "5 hire posts": a plan limit, where -1 means no limit. */
+export const limitText = (n, one, many) => (n === -1 ? `Unlimited ${many}` : `${n} ${n === 1 ? one : many}`);

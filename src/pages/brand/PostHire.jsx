@@ -8,7 +8,8 @@ import {
   CONTENT_TYPES, CONTENT_TYPE_LABELS, NICHES, nicheLabel, DIVISIONS, LANGUAGES, platformList,
 } from '../../lib/format';
 import { errorText, isPlanLimit } from '../../lib/hire';
-import { Alert, Spinner } from '../../components/ui';
+import { Alert, BusyLabel, PlatformIcon } from '../../components/ui';
+import { Icon } from '../../components/icons';
 
 const STEPS = ['Title and industry', 'Platforms and videos', 'Creator fit', 'Budget and dates', 'Description', 'Review and deposit'];
 const HEADINGS = ['Name your post and pick an industry', 'Where do you need the videos?', 'Who would be a good fit?', 'Set a fixed budget', 'Describe the job', 'Review and deposit'];
@@ -130,36 +131,36 @@ export default function PostHire() {
     }
   }
 
-  const chip = (on) => `min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-[#DADAE3] bg-white text-ink hover:bg-soft'}`;
-  const box = (on) => `flex min-h-[52px] items-center gap-3 rounded-xl px-4 font-semibold ${on ? 'border-[1.5px] border-brand bg-brand-soft' : 'border border-[#DADAE3]'}`;
+  const chip = (on) => `min-h-11 rounded-full border px-4 text-sm font-semibold transition duration-200 active:scale-[0.97] ${on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2'}`;
+  const box = (on) => `flex min-h-[3.25rem] cursor-pointer items-center gap-3 rounded-xl border px-4 font-semibold transition duration-200 ${on ? 'border-brand bg-brand-soft ring-1 ring-brand' : 'border-line hover:border-line-strong hover:bg-surface-2'}`;
 
   return (
-    <div className="flex max-w-6xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to="/brand/hire-posts" className="text-sm font-semibold text-ink-2 hover:text-ink">← My hire posts</Link>
-        <span className="text-sm text-muted">Draft saved on this device</span>
+        <Link to="/brand/hire-posts" className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><Icon name="arrowLeft" className="h-4 w-4 transition-transform motion-safe:group-hover:-translate-x-0.5" />My hire posts</Link>
+        <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Icon name="check" className="h-4 w-4" />Draft saved on this device</span>
       </div>
-      <div>
-        <p className="text-sm font-semibold text-brand">Step {step + 1} of 6</p>
-        <h1 className="mt-1 text-3xl font-bold">{HEADINGS[step]}</h1>
+      <div key={step} className="animate-rise">
+        <p className="text-sm font-semibold text-brand-fg">Step {step + 1} of 6</p>
+        <h1 className="mt-1 text-h1 font-bold">{HEADINGS[step]}</h1>
       </div>
       <ol aria-label="Steps" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {STEPS.map((s, i) => (
           <li key={s} className="flex flex-col gap-2">
-            <span className={`h-1.5 rounded-full ${i <= step ? 'bg-brand' : 'bg-line'}`} />
-            <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => { if (i < step) { setStep(i); setError(null); } }}
-              className={`min-h-11 text-left text-[13px] font-semibold ${i === step ? 'text-ink' : 'text-muted'}`}>{s}</button>
+            <span className="h-1.5 overflow-hidden rounded-full bg-surface-3"><span className={`block h-full origin-left rounded-full bg-brand transition-transform duration-500 ease-out-expo ${i <= step ? 'scale-x-100' : 'scale-x-0'}`} /></span>
+            <button type="button" aria-current={i === step ? 'step' : undefined} disabled={i > step} onClick={() => { if (i < step) { setStep(i); setError(null); } }}
+              className={`min-h-11 text-left text-xs font-semibold transition-colors ${i === step ? 'text-ink' : i < step ? 'text-muted hover:text-ink' : 'text-subtle'}`}>{s}</button>
           </li>
         ))}
       </ol>
 
-      <div className="flex flex-wrap items-start gap-6">
-        <form className="card flex min-w-0 flex-[999_1_560px] flex-col gap-5 p-6 md:p-7" onSubmit={(e) => { e.preventDefault(); if (step < 5) next(); else submit(); }} noValidate>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)]">
+        <form className="card flex min-w-0 flex-col gap-5 p-[clamp(1.25rem,4vw,1.75rem)]" onSubmit={(e) => { e.preventDefault(); if (step < 5) next(); else submit(); }} noValidate>
           {step === 0 && (
             <>
               <div>
                 <label htmlFor="title" className="label">Post title</label>
-                <input id="title" className="input" maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Eid collection try-on reels" />
+                <input id="title" className="input" maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="For example Eid collection try-on reels" />
                 <p className="mt-1.5 text-sm text-muted">Say what you need in a few words. Creators see this first.</p>
               </div>
               <fieldset>
@@ -175,10 +176,10 @@ export default function PostHire() {
             <>
               <fieldset>
                 <legend className="label">Where will the videos be posted?</legend>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5">
                   {PLATFORMS.map((p) => (
                     <label key={p} className={box(f.platforms.includes(p))}>
-                      <input type="checkbox" checked={f.platforms.includes(p)} onChange={() => set({ platforms: toggle(f.platforms, p) })} /> {PLATFORM_LABELS[p]}
+                      <input type="checkbox" className="accent-brand" checked={f.platforms.includes(p)} onChange={() => set({ platforms: toggle(f.platforms, p) })} /><PlatformIcon platform={p} decorative className="h-5 w-5" />{PLATFORM_LABELS[p]}
                     </label>
                   ))}
                 </div>
@@ -232,7 +233,7 @@ export default function PostHire() {
                   <legend className="label">Languages</legend>
                   <div className="flex flex-wrap gap-3">
                     {LANGUAGES.slice(0, 2).map((l) => (
-                      <label key={l} className="flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" checked={f.fit.languages.includes(l)} onChange={() => setFit({ languages: toggle(f.fit.languages, l) })} /> {l}</label>
+                      <label key={l} className="flex min-h-11 items-center gap-2 text-[0.9375rem]"><input type="checkbox" className="accent-brand" checked={f.fit.languages.includes(l)} onChange={() => setFit({ languages: toggle(f.fit.languages, l) })} /> {l}</label>
                     ))}
                   </div>
                 </fieldset>
@@ -260,7 +261,7 @@ export default function PostHire() {
                   <input id="db" type="date" className="input" value={f.deliverBy} onChange={(e) => set({ deliverBy: e.target.value })} />
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FFF6E6] px-4 py-3 text-sm leading-relaxed">Fixed price only. You deposit the whole budget when you post. Each creator is paid only after you approve their videos, and places you don't fill are refunded when the post closes.</div>
+              <Alert kind="info">Fixed price only. You deposit the whole budget when you post. Each creator is paid only after you approve their videos, and places you don’t fill are refunded when the post closes.</Alert>
             </>
           )}
 
@@ -274,14 +275,14 @@ export default function PostHire() {
               </div>
               <div>
                 <label htmlFor="file" className="label">Reference files (optional, up to 5)</label>
-                <input id="file" type="file" className="input py-2.5" disabled={uploading != null || f.attachments.length >= 5} onChange={(e) => { addFile(e.target.files?.[0]); e.target.value = ''; }} />
+                <input id="file" type="file" className="input py-2.5 file:mr-3 file:rounded-full file:border-0 file:bg-brand-soft file:px-3 file:py-1.5 file:font-semibold file:text-brand-fg" disabled={uploading != null || f.attachments.length >= 5} onChange={(e) => { addFile(e.target.files?.[0]); e.target.value = ''; }} />
                 {uploading != null && <p className="mt-1.5 text-sm text-muted" role="status">Uploading {uploading}%</p>}
                 {f.attachments.length > 0 && (
                   <ul className="mt-2 flex flex-col gap-1.5">
                     {f.attachments.map((a) => (
-                      <li key={a.publicId} className="flex items-center justify-between gap-3 rounded-lg bg-soft px-3 py-2 text-sm">
-                        <span className="truncate">{a.name}</span>
-                        <button type="button" className="min-h-11 px-2 font-semibold text-brand" onClick={() => set({ attachments: f.attachments.filter((x) => x.publicId !== a.publicId) })}>Remove</button>
+                      <li key={a.publicId} className="flex animate-rise items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-1 text-sm">
+                        <span className="flex min-w-0 items-center gap-2"><Icon name="file" className="h-4 w-4 text-muted" /><span className="truncate">{a.name}</span></span>
+                        <button type="button" className="btn-danger-ghost min-h-11 px-3" onClick={() => set({ attachments: f.attachments.filter((x) => x.publicId !== a.publicId) })}>Remove</button>
                       </li>
                     ))}
                   </ul>
@@ -293,44 +294,44 @@ export default function PostHire() {
           {step === 5 && (
             <>
               <div className="flex flex-col gap-2.5">
-                <span className="text-[13px] font-semibold text-muted">How creators will see it</span>
-                <h2 className="text-2xl font-bold">{f.title}</h2>
+                <span className="text-xs font-semibold text-muted">How creators will see it</span>
+                <h2 className="font-display text-h2 font-bold break-words">{f.title}</h2>
                 <div className="flex flex-wrap gap-2">
-                  <span className="chip bg-brand-tint text-brand-dark">{INDUSTRY_LABELS[f.industry]}</span>
-                  <span className="chip bg-soft text-ink-2 border border-line">{platformList(f.platforms)}</span>
-                  <span className="chip bg-soft text-ink-2 border border-line">{f.videoCount} video{f.videoCount > 1 ? 's' : ''} · {VIDEO_LENGTH_LABELS[f.videoLength]}</span>
-                  <span className="chip bg-soft text-ink-2 border border-line">{f.slots} creator{f.slots > 1 ? 's' : ''}</span>
+                  <span className="chip bg-brand-tint text-brand-fg">{INDUSTRY_LABELS[f.industry]}</span>
+                  <span className="chip bg-surface-2 text-ink-2">{platformList(f.platforms)}</span>
+                  <span className="chip bg-surface-2 text-ink-2">{f.videoCount} video{f.videoCount > 1 ? 's' : ''} · {VIDEO_LENGTH_LABELS[f.videoLength]}</span>
+                  <span className="chip bg-surface-2 text-ink-2">{f.slots} creator{f.slots > 1 ? 's' : ''}</span>
                 </div>
-                <p className="whitespace-pre-line leading-relaxed text-ink-2">{f.description}</p>
+                <p className="leading-relaxed break-words whitespace-pre-line text-ink-2">{f.description}</p>
               </div>
-              <label className="flex min-h-11 items-center gap-2.5 text-[15px]">
-                <input type="checkbox" checked={f.agree} onChange={(e) => set({ agree: e.target.checked })} />
-                <span>I agree to the <Link to="/terms" className="font-semibold text-brand" target="_blank">hiring terms</Link> and the <Link to="/refund-policy" className="font-semibold text-brand" target="_blank">refund policy</Link></span>
+              <label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem]">
+                <input type="checkbox" className="accent-brand" checked={f.agree} onChange={(e) => set({ agree: e.target.checked })} />
+                <span>I agree to the <Link to="/terms" className="link" target="_blank">hiring terms</Link> and the <Link to="/refund-policy" className="link" target="_blank">refund policy</Link></span>
               </label>
             </>
           )}
 
-          {error && <Alert>{error}{planLimit && <> <Link to="/brand/billing" className="font-semibold underline">See plans</Link></>}</Alert>}
+          {error && <Alert>{error}{planLimit && <> <Link to="/brand/billing">See plans</Link></>}</Alert>}
 
-          <div className="flex flex-wrap justify-between gap-3 border-t border-[#EFEFF4] pt-5">
-            <button type="button" className="btn-outline" disabled={step === 0 || busy} onClick={() => { setStep((s) => s - 1); setError(null); }}>Back</button>
+          <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">
+            <button type="button" className="btn-outline" disabled={step === 0 || busy} onClick={() => { setStep((s) => s - 1); setError(null); }}><Icon name="arrowLeft" />Back</button>
             <button type="submit" className="btn-primary min-h-12" disabled={busy || uploading != null}>
-              {busy ? <Spinner /> : step === 5 ? `Post and deposit ${formatBDT(money.deposit)}` : 'Next'}
+              <BusyLabel busy={busy} busyText="Opening payment…">{step === 5 ? `Post and deposit ${formatBDT(money.deposit)}` : <>Next<Icon name="arrowRight" /></>}</BusyLabel>
             </button>
           </div>
         </form>
 
-        <aside aria-label="Summary" className="card flex min-w-0 flex-[1_1_300px] flex-col gap-3 p-6">
-          <h2 className="text-lg font-bold">Your hire post</h2>
-          <Row k="Industry" v={INDUSTRY_LABELS[f.industry] || '—'} />
-          <Row k="Platforms" v={platformList(f.platforms) || '—'} />
-          <Row k="Videos" v={`${f.videoCount} × ${VIDEO_LENGTH_LABELS[f.videoLength].toLowerCase()}`} />
-          <Row k="Creators" v={`${f.slots} × ${formatBDT(money.price) || '৳0'}`} />
-          <hr className="my-1 border-[#EFEFF4]" />
+        <aside aria-label="Summary" className="on-dark flex min-w-0 flex-col gap-3 rounded-2xl bg-sidebar p-[clamp(1.25rem,4vw,1.5rem)] text-white lg:sticky lg:top-6">
+          <h2 className="text-h3 font-bold">Your hire post</h2>
+          <Row k="Industry" v={INDUSTRY_LABELS[f.industry] || 'Not set'} />
+          <Row k="Platforms" v={platformList(f.platforms) || 'Not set'} />
+          <Row k="Videos" v={`${f.videoCount} × ${(VIDEO_LENGTH_LABELS[f.videoLength] || '').toLowerCase()}`} />
+          <Row k="Creators" v={money.price ? `${f.slots} × ${formatBDT(money.price)}` : `${f.slots}, price not set`} />
+          <hr className="my-1 border-sidebar-line" />
           <Row k="Budget" v={formatBDT(money.budget)} plain />
           <Row k={`Service fee (${feePct}%)`} v={formatBDT(money.fees)} plain />
-          <div className="flex justify-between text-lg font-bold"><span>Deposit now</span><span>{formatBDT(money.deposit)}</span></div>
-          <p className="text-[13px] leading-relaxed text-muted">Held safely until you approve each creator's videos. Places you don't fill are refunded when the post closes.</p>
+          <div className="mt-1 flex items-baseline justify-between gap-3"><span className="font-semibold">Deposit now</span><span className="font-display text-h2 font-extrabold tabular-nums">{formatBDT(money.deposit)}</span></div>
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-sidebar-text"><Icon name="lock" className="mt-0.5 h-4 w-4 shrink-0" />Held safely until you approve each creator’s videos. Places you don’t fill are refunded when the post closes.</p>
         </aside>
       </div>
     </div>
@@ -338,5 +339,5 @@ export default function PostHire() {
 }
 
 function Row({ k, v, plain }) {
-  return <div className="flex justify-between gap-3 text-sm"><span className={plain ? '' : 'text-muted'}>{k}</span><span className={plain ? '' : 'text-right font-semibold'}>{v}</span></div>;
+  return <div className="flex justify-between gap-3 text-sm"><span className="text-sidebar-text">{k}</span><span className={`text-right break-words tabular-nums ${plain ? '' : 'font-semibold'}`}>{v}</span></div>;
 }
