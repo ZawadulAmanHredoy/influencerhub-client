@@ -288,11 +288,54 @@ export function AttachmentList({ files, ratio = '4/5', onRemove, label = 'Files'
   );
 }
 
+/** What a square tile shows: the picture or first video frame, or an icon when neither can be drawn. */
+function TileMedia({ f }) {
+  const [failed, setFailed] = useState(false);
+  if (!failed && f.kind === 'image') {
+    return <img src={cld(f.url, 'c_fill,w_400,h_400,q_auto,f_auto')} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" onError={() => setFailed(true)} />;
+  }
+  if (!failed && f.kind === 'video') {
+    return <>
+      <video src={f.url.includes('#') ? f.url : `${f.url}#t=0.1`} poster={f.poster || undefined} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover" onError={() => setFailed(true)} />
+      <span aria-hidden="true" className="absolute inset-0 m-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-scrim/60 text-white ring-1 ring-white/30"><Icon name="play" className="ml-0.5 h-5 w-5" /></span>
+    </>;
+  }
+  return <span className="absolute inset-0 flex items-center justify-center text-muted"><Icon name={f.kind === 'video' ? 'video' : 'file'} className="h-8 w-8" /></span>;
+}
+
+/**
+ * Square previews of uploaded files. Clicking one opens it in a popup on this page (video and PDF in an
+ * iframe, images in the image viewer). Other documents can't be shown in a frame, so they open as a link.
+ */
+export function PreviewTiles({ files, label = 'Files' }) {
+  const [viewing, setViewing] = useState(null);
+  const items = (files || []).map(normalize).filter((f) => f.url);
+  if (!items.length) return null;
+  const tile = 'relative block aspect-square w-full overflow-hidden rounded-xl border border-line bg-surface-2 transition hover:border-line-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent';
+
+  return (
+    <>
+      <ul aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
+        {items.map((f) => (
+          <li key={f.key} className="min-w-0">
+            {['video', 'image', 'pdf'].includes(f.kind)
+              ? <button type="button" className={tile} onClick={() => setViewing(f)}><TileMedia f={f} /><span className="sr-only">View {f.name}</span></button>
+              : <a className={tile} href={f.url} target="_blank" rel="noopener noreferrer"><TileMedia f={f} /><span className="sr-only">Open {f.name} (opens in a new tab)</span></a>}
+            <p className="mt-1.5 truncate text-xs font-semibold text-ink-2" title={f.name}>{f.name}</p>
+          </li>
+        ))}
+      </ul>
+      {viewing && <MediaViewer items={[viewing]} index={0} onIndex={() => {}} onClose={() => setViewing(null)} iframe={viewing.kind !== 'image'} />}
+    </>
+  );
+}
+
 /**
  * Larger view of an image, on the native <dialog>: focus is trapped while it's open, Escape
  * closes it, focus goes back to the thumbnail, and the arrow keys move between images.
  */
-function MediaViewer({ items, index, onIndex, onClose }) {
+function MediaViewer({ items, index, onIndex, onClose, iframe = false }) {
   const ref = useRef(null);
   const opener = useRef(typeof document !== 'undefined' ? document.activeElement : null);
   const titleId = useId();
@@ -336,7 +379,9 @@ function MediaViewer({ items, index, onIndex, onClose }) {
       </div>
       <div className="relative flex min-h-[min(60dvh,20rem)] flex-1 items-center justify-center bg-scrim">
         {state === 'loading' && <div className="absolute inset-0 flex items-center justify-center" role="status"><span className="h-8 w-8 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" /><span className="sr-only">Loading {f.name}</span></div>}
-        {state === 'error'
+        {iframe
+          ? <iframe src={f.url} title={f.name} allow="autoplay; fullscreen" allowFullScreen onLoad={() => setState('ready')} className="relative h-[min(75dvh,40rem)] w-full border-0" />
+          : state === 'error'
           ? <FrameError f={f} text="This image didn't load." />
           : <img key={f.url} src={cld(f.url, 'c_limit,w_2000,q_auto,f_auto')} alt={f.name} decoding="async"
               className={`max-h-[calc(100dvh-6rem)] w-auto max-w-full object-contain transition-opacity duration-200 ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`}

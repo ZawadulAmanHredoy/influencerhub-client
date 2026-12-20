@@ -9,7 +9,7 @@ import { useCreatorData } from './useCreatorData';
 import { Alert, BusyLabel, ConfirmDialog, EmptyState, ErrorState, PageSkeleton, Skeleton } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { prefersReducedMotion } from '../../components/motion';
-import { Avatar, SafeImage } from '../../components/Media';
+import { Avatar, PreviewTiles, SafeImage } from '../../components/Media';
 import LongText from '../../components/LongText';
 
 /** One hire post as a creator sees it: the job, the brand behind it, and the proposal form. */
@@ -60,11 +60,7 @@ export default function HirePostView() {
           </section>
           <section className={section}>
             <LongText text={p.description} lines={10} className="text-[0.9375rem] leading-7 text-ink-2" />
-            {p.attachments?.length > 0 && (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {p.attachments.map((a) => <li key={a.url}><a href={a.url} target="_blank" rel="noopener noreferrer" className="chip min-h-11 bg-surface-2 text-ink-2 transition hover:bg-surface-3"><Icon name="file" className="h-4 w-4" />{a.name || 'Reference file'}<Icon name="external" className="h-3.5 w-3.5" /></a></li>)}
-              </ul>
-            )}
+            {p.attachments?.length > 0 && <div className="mt-4"><PreviewTiles files={p.attachments} label="Reference files" /></div>}
           </section>
           <section aria-label="Job details" className={`${section} grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-6`}>
             {facts.map(([v, k, icon]) => (

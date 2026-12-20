@@ -24,7 +24,14 @@ function toForm(p) {
   };
 }
 
-export default function EditProfile() {
+// The fields each setup step saves, so one step never overwrites the other.
+const SECTION_KEYS = {
+  about: ['displayName', 'headline', 'bio', 'avatarUrl', 'coverUrl', 'division', 'city', 'languages', 'niches'],
+  socials: ['socials'],
+};
+
+/** section: 'about' or 'socials' shows just that part, as a step of the setup flow; onSaved moves it on. */
+export default function EditProfile({ section, onSaved }) {
   const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
   const [form, setForm] = useState(null);
@@ -33,7 +40,12 @@ export default function EditProfile() {
   // Which form row each submitted social account came from (empty rows are dropped before saving).
   const sentRows = useRef([]);
 
-  useEffect(() => { if (data && !form) setForm(toForm(data.profile)); }, [data, form]);
+  useEffect(() => {
+    if (!data || form) return;
+    const next = toForm(data.profile);
+    if (section === 'socials' && !next.socials.length) next.socials = [{ ...emptySocial }];
+    setForm(next);
+  }, [data, form, section]);
 
   // Links such as /creator/profile#socials arrive before the form exists, so scroll once it renders.
   const { hash } = useLocation();
@@ -42,7 +54,12 @@ export default function EditProfile() {
 
   const save = useMutation({
     mutationFn: (body) => api('/creator/profile', { method: 'PATCH', body }),
-    onSuccess: () => { setErrs({}); setMsg({ kind: 'success', text: 'Saved.' }); refresh(); },
+    onSuccess: async () => {
+      setErrs({});
+      setMsg({ kind: 'success', text: 'Saved.' });
+      await refresh();
+      onSaved?.();
+    },
     onError: (err) => {
       const { fields, message } = apiErrors(err, ['displayName', 'headline', 'bio', 'division', 'city', 'niches', 'languages', 'socials', 'avatarUrl', 'coverUrl']);
       // Point social account errors at the row the person sees.
@@ -70,6 +87,15 @@ export default function EditProfile() {
     e.preventDefault();
     setMsg(null);
     setErrs({});
+    // Setup needs these to move on; the full page lets them be saved a bit at a time.
+    if (section === 'about' && (!form.bio.trim() || !form.niches.length)) {
+      setErrs({ ...(!form.bio.trim() && { bio: 'Write a short bio.' }), ...(!form.niches.length && { niches: 'Choose at least one category.' }) });
+      return;
+    }
+    if (section === 'socials' && !form.socials.some((s) => s.handle.trim())) {
+      setMsg({ kind: 'error', text: 'Add at least one social account.' });
+      return;
+    }
     sentRows.current = form.socials.map((x, i) => (x.handle.trim() ? i : -1)).filter((i) => i >= 0);
     const body = {
       ...form,
@@ -78,17 +104,18 @@ export default function EditProfile() {
         platform: s.platform, handle: s.handle.trim().replace(/^@/, ''), url: s.url.trim(), followers: Number(s.followers) || 0,
       })),
     };
-    save.mutate(body);
+    save.mutate(section ? Object.fromEntries(SECTION_KEYS[section].map((k) => [k, body[k]])) : body);
   }
 
   const se = (i, k) => errs[`socials.${i}.${k}`];
+  const box = (gap) => `flex flex-col ${gap} ${section ? '' : 'card p-[clamp(1.125rem,3vw,1.5rem)]'}`;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <PageHeader title="My profile" description="This is what brands see on your public profile." />
+      {!section && <PageHeader title="My profile" description="This is what brands see on your public profile." />}
 
-      <section className="card flex flex-col gap-5 p-[clamp(1.125rem,3vw,1.5rem)]" aria-labelledby="about-h">
-        <h2 id="about-h" className="text-h3 font-bold">About you</h2>
+      {section !== 'socials' && <section className={box('gap-5')} aria-label="About you">
+        {!section && <h2 className="text-h3 font-bold">About you</h2>}
         {/* Photo, then the cover at full width, so each one's Edit, Change and Remove fit on one row. */}
         <div className="flex flex-col gap-5">
           <ImageUpload kind="avatar" label="Profile photo" shape="round" value={form.avatarUrl} onChange={(v) => set('avatarUrl', v)} fieldError={errs.avatarUrl} />
@@ -128,13 +155,13 @@ export default function EditProfile() {
           </div>
           {errs.languages && <p className="mt-1.5 text-sm font-medium text-danger-fg" role="alert">{errs.languages}</p>}
         </fieldset>
-      </section>
+      </section>}
 
-      <section id="socials" className="card flex scroll-mt-24 flex-col gap-4 p-[clamp(1.125rem,3vw,1.5rem)]" aria-labelledby="socials-h">
-        <div>
-          <h2 id="socials-h" className="text-h3 font-bold">Social accounts</h2>
+      {section !== 'about' && <section id="socials" className={`scroll-mt-24 ${box('gap-4')}`} aria-label="Social accounts">
+        {!section && <div>
+          <h2 className="text-h3 font-bold">Social accounts</h2>
           <p className="mt-1 text-sm text-muted">Our team checks follower counts before approving your profile.</p>
-        </div>
+        </div>}
         {form.socials.length === 0 && <p className="rounded-xl border border-dashed border-line-strong/50 px-4 py-6 text-center text-sm text-muted">No accounts yet. Add the ones brands should see.</p>}
         {form.socials.map((s, i) => (
           <fieldset key={i} className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,9rem)]">
@@ -161,11 +188,11 @@ export default function EditProfile() {
           </fieldset>
         ))}
         {form.socials.length < 8 && <button type="button" className="btn-outline self-start" onClick={() => set('socials', [...form.socials, { ...emptySocial }])}><span aria-hidden="true">+</span> Add account</button>}
-      </section>
+      </section>}
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      <div className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] border-t border-line bg-canvas/90 px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">Save profile</BusyLabel></button>
+      <div className={section ? 'flex justify-end' : 'sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] border-t border-line bg-canvas/90 px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none'}>
+        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">{section ? 'Save and continue' : 'Save profile'}</BusyLabel></button>
       </div>
     </form>
   );

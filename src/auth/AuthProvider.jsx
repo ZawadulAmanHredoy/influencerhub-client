@@ -3,8 +3,28 @@ import { onIdTokenChanged, signOut as fbSignOut } from 'firebase/auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { auth } from '../lib/firebase';
 import { api } from '../lib/api';
+import { clearPendingRole, readPendingRole } from '../lib/pendingRole';
 
 const AuthContext = createContext(null);
+
+/** The account from the API. A role picked on sign-up is saved first, so it is never asked for twice. */
+async function loadSession() {
+  const data = await api('/me');
+  const pending = readPendingRole();
+  if (!pending) return data;
+  const sameAccount = !pending.email || pending.email === data.user.email;
+  if (data.user.role || !sameAccount) {
+    clearPendingRole();
+    return data;
+  }
+  try {
+    const saved = await api('/me/role', { method: 'POST', body: { role: pending.role, name: pending.name } });
+    clearPendingRole();
+    return saved;
+  } catch {
+    return data; // The welcome page asks, with this role already selected.
+  }
+}
 
 export function AuthProvider({ children }) {
   const [fbUser, setFbUser] = useState(undefined); // undefined = still loading
@@ -15,7 +35,7 @@ export function AuthProvider({ children }) {
   // The API account (role, profiles). Fetched once Firebase has a user.
   const session = useQuery({
     queryKey: ['me', fbUser?.uid],
-    queryFn: () => api('/me'),
+    queryFn: loadSession,
     enabled: Boolean(fbUser),
     staleTime: 60_000,
   });
@@ -39,6 +59,7 @@ export function AuthProvider({ children }) {
     },
     signOut: async () => {
       await fbSignOut(auth);
+      clearPendingRole();
       qc.clear();
     },
   }), [fbUser, session.isPending, session.error, session.data, qc]);
