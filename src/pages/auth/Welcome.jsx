@@ -5,13 +5,13 @@ import { api } from '../../lib/api';
 import { Alert, BusyLabel } from '../../components/ui';
 import AuthCard, { ChoiceCard } from './AuthCard';
 import { ROLE_PHOTOS } from '../../lib/photos';
-import { ROLE_KEY } from './Signup';
+import { clearPendingRole, readPendingRole } from '../../lib/pendingRole';
 
 /** One-time choice of account type, right after the first sign-in. */
 export default function Welcome() {
   const { account, setSession } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState(sessionStorage.getItem(ROLE_KEY) || 'brand');
+  const [role, setRole] = useState(readPendingRole()?.role || 'brand');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,7 +23,7 @@ export default function Welcome() {
     setError(null);
     try {
       const data = await api('/me/role', { method: 'POST', body: { role } });
-      sessionStorage.removeItem(ROLE_KEY);
+      clearPendingRole();
       setSession(data);
       navigate(homeFor(data.user), { replace: true });
     } catch (err) {

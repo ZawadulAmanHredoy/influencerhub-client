@@ -8,7 +8,7 @@ import { Icon, PayLogo } from '../../components/icons';
 const METHODS = { bkash: 'bKash', nagad: 'Nagad', bank: 'Bank account' };
 const MARK = { bkash: <PayLogo method="bkash" className="h-7" />, nagad: <PayLogo method="nagad" className="h-7" />, bank: <span aria-hidden="true" className="flex h-7 w-9 items-center justify-center rounded-lg bg-surface-2"><Icon name="bank" className="h-4 w-4" /></span> };
 
-export default function Payout() {
+export default function Payout({ embedded = false, onSaved }) {
   const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
   const [f, setF] = useState(null);
@@ -21,7 +21,12 @@ export default function Payout() {
 
   const save = useMutation({
     mutationFn: (body) => api('/creator/payout', { method: 'PUT', body }),
-    onSuccess: () => { setErrs({}); setMsg({ kind: 'success', text: 'Payout details saved.' }); refresh(); },
+    onSuccess: async () => {
+      setErrs({});
+      setMsg({ kind: 'success', text: 'Payout details saved.' });
+      await refresh();
+      onSaved?.();
+    },
     onError: (err) => {
       const { fields, message } = apiErrors(err, ['method', 'accountName', 'accountNumber', 'bankName', 'branch']);
       setErrs(fields);
@@ -45,8 +50,8 @@ export default function Payout() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <PageHeader title="Payout details" description="Where we send your earnings after a brand approves your work. Only you and our team can see this." />
-      <div className="card flex flex-col gap-5 p-[clamp(1.125rem,3vw,1.5rem)]">
+      {!embedded && <PageHeader title="Payout details" description="Where we send your earnings after a brand approves your work. Only you and our team can see this." />}
+      <div className={`flex flex-col gap-5 ${embedded ? '' : 'card p-[clamp(1.125rem,3vw,1.5rem)]'}`}>
         <fieldset>
           <legend className="label">Method</legend>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
@@ -72,7 +77,7 @@ export default function Payout() {
         )}
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      <button type="submit" className="btn-primary self-start" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">Save payout details</BusyLabel></button>
+      <button type="submit" className={`btn-primary ${embedded ? 'self-end' : 'self-start'}`} disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">{embedded ? 'Save and continue' : 'Save payout details'}</BusyLabel></button>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { useAuth, homeFor } from './auth/AuthProvider';
 import { RequireAuth, GuestOnly } from './auth/guards';
 import SiteLayout from './components/SiteLayout';
 import DashboardLayout from './components/DashboardLayout';
+import CreatorShell from './components/CreatorShell';
 import Home from './pages/Home';
 import Browse from './pages/Browse';
 import CreatorProfile from './pages/CreatorProfile';
@@ -12,6 +13,7 @@ import Signup from './pages/auth/Signup';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import VerifyEmail from './pages/auth/VerifyEmail';
 import Welcome from './pages/auth/Welcome';
+import AuthAction from './pages/auth/AuthAction';
 import { NotFound } from './pages/Static';
 import { Terms, Privacy, RefundPolicy } from './pages/Legal';
 import RouteError from './components/RouteError';
@@ -88,6 +90,8 @@ const router = createBrowserRouter([{
       ]),
     },
     { path: '/verify-email', element: <VerifyEmail /> },
+    // Links from Firebase's emails (verify email, reset password) land here.
+    { path: '/auth/action', element: <AuthAction /> },
     {
       element: <RequireAuth allowNoRole />,
       children: page([
@@ -111,7 +115,7 @@ const router = createBrowserRouter([{
       element: <RequireAuth role="creator" />,
       children: [{
         path: '/creator',
-        element: <DashboardLayout role="creator" />,
+        element: <CreatorShell />,
         children: page([
           { index: true, element: <CreatorOverview /> },
           { path: 'profile', element: <EditProfile /> },

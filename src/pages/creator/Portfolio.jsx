@@ -9,7 +9,7 @@ import { Icon } from '../../components/icons';
 import { FlipGroup, useDropZone, useUndoableDelete } from '../../components/motion';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
 
-export default function Portfolio() {
+export default function Portfolio({ embedded = false }) {
   const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
   const fileInput = useRef(null);
@@ -84,9 +84,9 @@ export default function Portfolio() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Portfolio" description="Upload your best videos for each platform. Brands watch these before they hire you." />
+      {!embedded && <PageHeader title="Portfolio" description="Upload your best videos for each platform. Brands watch these before they hire you." />}
 
-      <form onSubmit={upload} {...drop.props} className="card dropzone grid gap-4 p-[clamp(1.125rem,3vw,1.5rem)] sm:grid-cols-2">
+      <form onSubmit={upload} {...drop.props} className={`dropzone grid gap-4 p-[clamp(1.125rem,3vw,1.5rem)] sm:grid-cols-2 ${embedded ? 'rounded-2xl border border-dashed border-line-strong' : 'card'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
           <h2 className="text-h3 font-bold">Add a sample</h2>
           <p className="flex items-center gap-1.5 text-sm text-muted"><Icon name="cloudUpload" className={`h-5 w-5 transition-transform duration-300 ${drop.over ? 'motion-safe:-translate-y-1 text-brand-fg' : ''}`} />{drop.over ? 'Drop to add it' : 'Or drag a file onto this box'}</p>
@@ -114,7 +114,7 @@ export default function Portfolio() {
       {remove.isError && <Alert>Could not remove that sample: {remove.error.message}</Alert>}
 
       {byPlatform.length === 0 ? (
-        <EmptyState title="No samples yet">Upload at least one video to submit your profile.</EmptyState>
+        !embedded && <EmptyState title="No samples yet">Upload at least one video to submit your profile.</EmptyState>
       ) : byPlatform.map(([p, items]) => (
         <section key={p} aria-labelledby={`pf-${p}`}>
           <h2 id={`pf-${p}`} className="mb-3 flex items-center gap-2 text-h3 font-bold"><PlatformIcon platform={p} decorative className="h-5 w-5 text-muted" />{PLATFORM_LABELS[p]} <span className="font-sans text-base font-normal text-muted">({items.length})</span></h2>

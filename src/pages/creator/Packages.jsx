@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { PLATFORMS, PLATFORM_LABELS, formatBDT } from '../../lib/format';
 import { Alert, Badge, BusyLabel, EmptyState, ErrorState, Field, PageHeader, PageSkeleton, PlatformIcon, apiErrors } from '../../components/ui';
-import { FlipGroup, useUndoableDelete } from '../../components/motion';
+import { FlipGroup, prefersReducedMotion, useUndoableDelete } from '../../components/motion';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
 
 const blank = { platform: 'tiktok', title: '', description: '', deliverables: '', deliveryDays: '5', revisions: '1', price: '', active: true };
 
-function PackageForm({ initial, onDone, onCancel }) {
+function PackageForm({ initial, onDone, onCancel, embedded }) {
   const [f, setF] = useState(initial);
   const [error, setError] = useState(null);
   const [errs, setErrs] = useState({});
@@ -42,7 +42,7 @@ function PackageForm({ initial, onDone, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} className="card grid animate-rise gap-4 border-brand-fg/30 p-[clamp(1.125rem,3vw,1.5rem)] shadow-raise sm:grid-cols-2">
+    <form onSubmit={submit} className={`grid animate-rise gap-4 sm:grid-cols-2 ${embedded ? '' : 'card border-brand-fg/30 p-[clamp(1.125rem,3vw,1.5rem)] shadow-raise'}`}>
       <h2 className="text-h3 font-bold sm:col-span-2">{initial._id ? 'Edit package' : 'New package'}</h2>
       <Field label="Platform" id="pk-platform" error={errs.platform}>
         <select id="pk-platform" className="input" value={f.platform} onChange={(e) => set('platform', e.target.value)}>
@@ -78,18 +78,19 @@ function PackageForm({ initial, onDone, onCancel }) {
         Show this package on my profile
       </label>
       {error && <div className="sm:col-span-2"><Alert>{error}</Alert></div>}
-      <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <button type="submit" className="btn-primary" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">Save package</BusyLabel></button>
-        <button type="button" className="btn-ghost" onClick={onCancel} disabled={save.isPending}>Cancel</button>
+      <div className={`flex flex-wrap gap-3 sm:col-span-2 ${embedded ? 'flex-row-reverse' : ''}`}>
+        <button type="submit" className="btn-primary" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">{embedded ? 'Save and continue' : 'Save package'}</BusyLabel></button>
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel} disabled={save.isPending}>Cancel</button>}
       </div>
     </form>
   );
 }
 
-export default function Packages() {
+export default function Packages({ embedded = false, onSaved }) {
   const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
-  const [editing, setEditing] = useState(null);
+  // In the setup flow with nothing made yet, the form is already open.
+  const [editing, setEditing] = useState(() => (embedded && data && !data.packages.length ? blank : null));
   const remove = useMutation({
     mutationFn: (id) => api(`/creator/packages/${id}`, { method: 'DELETE' }),
     onSuccess: () => refresh(),
@@ -97,18 +98,25 @@ export default function Packages() {
   // Delete hides the package at once and offers Undo; the delete is sent when the undo bar runs out.
   const undoable = useUndoableDelete((id) => remove.mutateAsync(id));
 
+  // The form opens at the top of the page, so go there when Edit (or New package) is pressed further down.
+  useEffect(() => {
+    if (!editing) return;
+    if (!embedded) window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    document.getElementById('pk-title')?.focus({ preventScroll: true });
+  }, [editing, embedded]);
+
   if (isPending) return <PageSkeleton shape="list" />;
   if (isError && !data) return <ErrorState title="Could not load your packages" onRetry={refetch} />;
-  const done = async () => { await refresh(); setEditing(null); };
+  const done = async () => { await refresh(); setEditing(null); onSaved?.(); };
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Packages" description="Fixed-price offers brands can order. Your lowest price shows as “From ৳…” in search."
-        actions={!editing && <button type="button" className="btn-primary" onClick={() => setEditing(blank)}><span aria-hidden="true">+</span> New package</button>} />
+      {!embedded && <PageHeader title="Packages" description="Fixed-price offers brands can order. Your lowest price shows as “From ৳…” in search."
+        actions={!editing && <button type="button" className="btn-primary" onClick={() => setEditing(blank)}><span aria-hidden="true">+</span> New package</button>} />}
 
       {remove.isError && <Alert>Could not delete that package: {remove.error.message}</Alert>}
 
-      {editing && <PackageForm key={editing._id || 'new'} initial={editing} onDone={done} onCancel={() => setEditing(null)} />}
+      {editing && <PackageForm key={editing._id || 'new'} initial={editing} embedded={embedded} onDone={done} onCancel={embedded && !data.packages.length ? undefined : () => setEditing(null)} />}
 
       {data.packages.filter((pk) => !undoable.isHidden(pk._id)).length === 0 && !editing ? (
         <EmptyState title="No packages yet" action={<button type="button" className="btn-primary" onClick={() => setEditing(blank)}>Create your first package</button>}>
@@ -132,6 +140,8 @@ export default function Packages() {
           ))}
         </FlipGroup>
       )}
+
+      {embedded && !editing && data.packages.length > 0 && <button type="button" className="btn-outline self-start" onClick={() => setEditing(blank)}><span aria-hidden="true">+</span> Add another package</button>}
 
       {undoable.toast}
     </div>
