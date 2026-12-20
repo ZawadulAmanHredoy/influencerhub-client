@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { DIVISIONS, LANGUAGES, NICHES, PLATFORMS, PLATFORM_LABELS, nicheLabel } from '../../lib/format';
-import { Alert, Field, PageSpinner, Spinner } from '../../components/ui';
+import { Alert, BusyLabel, ErrorState, Field, PageHeader, PageSkeleton, apiErrors } from '../../components/ui';
 import ImageUpload from '../../components/ImageUpload';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
 
@@ -24,20 +25,39 @@ function toForm(p) {
 }
 
 export default function EditProfile() {
-  const { data, isPending } = useCreatorData();
+  const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
   const [form, setForm] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [errs, setErrs] = useState({});
+  // Which form row each submitted social account came from (empty rows are dropped before saving).
+  const sentRows = useRef([]);
 
   useEffect(() => { if (data && !form) setForm(toForm(data.profile)); }, [data, form]);
 
+  // Links such as /creator/profile#socials arrive before the form exists, so scroll once it renders.
+  const { hash } = useLocation();
+  const ready = Boolean(form);
+  useEffect(() => { if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [ready, hash]);
+
   const save = useMutation({
     mutationFn: (body) => api('/creator/profile', { method: 'PATCH', body }),
-    onSuccess: () => { setMsg({ kind: 'success', text: 'Saved.' }); refresh(); },
-    onError: (err) => setMsg({ kind: 'error', text: err.details?.map((d) => `${d.path}: ${d.message}`).join('; ') || err.message }),
+    onSuccess: () => { setErrs({}); setMsg({ kind: 'success', text: 'Saved.' }); refresh(); },
+    onError: (err) => {
+      const { fields, message } = apiErrors(err, ['displayName', 'headline', 'bio', 'division', 'city', 'niches', 'languages', 'socials', 'avatarUrl', 'coverUrl']);
+      // Point social account errors at the row the person sees.
+      const mapped = {};
+      Object.entries(fields).forEach(([path, m]) => {
+        const hit = path.match(/^socials\.(\d+)\.(\w+)/);
+        mapped[hit ? `socials.${sentRows.current[Number(hit[1])] ?? hit[1]}.${hit[2]}` : path.split('.')[0]] = m;
+      });
+      setErrs(mapped);
+      setMsg({ kind: 'error', text: message });
+    },
   });
 
-  if (isPending || !form) return <PageSpinner />;
+  if (isError && !data) return <ErrorState title="Could not load your profile" onRetry={refetch} />;
+  if (isPending || !form) return <PageSkeleton shape="form" />;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const toggle = (k, v, max) => setForm((f) => {
     const has = f[k].includes(v);
@@ -49,6 +69,8 @@ export default function EditProfile() {
   function submit(e) {
     e.preventDefault();
     setMsg(null);
+    setErrs({});
+    sentRows.current = form.socials.map((x, i) => (x.handle.trim() ? i : -1)).filter((i) => i >= 0);
     const body = {
       ...form,
       division: form.division || undefined,
@@ -59,81 +81,92 @@ export default function EditProfile() {
     save.mutate(body);
   }
 
-  const chip = (active) => `min-h-10 rounded-full border px-4 text-sm font-semibold ${active ? 'border-brand bg-brand-soft text-brand-dark' : 'border-line bg-white text-ink-2'}`;
+  const se = (i, k) => errs[`socials.${i}.${k}`];
 
   return (
-    <form onSubmit={submit} className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-3xl font-bold">My profile</h1>
-      {data.profile.status === 'approved' && <Alert kind="info">Your profile is live. Changes show right away.</Alert>}
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <PageHeader title="My profile" description="This is what brands see on your public profile." />
 
-      <section className="card flex flex-col gap-5 p-6">
-        <ImageUpload kind="avatar" label="Profile photo" shape="round" value={form.avatarUrl} onChange={(v) => set('avatarUrl', v)} />
-        <ImageUpload kind="cover" label="Cover image" value={form.coverUrl} onChange={(v) => set('coverUrl', v)} />
-        <Field label="Display name" id="displayName">
+      <section className="card flex flex-col gap-5 p-[clamp(1.125rem,3vw,1.5rem)]" aria-labelledby="about-h">
+        <h2 id="about-h" className="text-h3 font-bold">About you</h2>
+        {/* Photo, then the cover at full width, so each one's Edit, Change and Remove fit on one row. */}
+        <div className="flex flex-col gap-5">
+          <ImageUpload kind="avatar" label="Profile photo" shape="round" value={form.avatarUrl} onChange={(v) => set('avatarUrl', v)} />
+          <ImageUpload kind="cover" label="Cover image" value={form.coverUrl} onChange={(v) => set('coverUrl', v)} />
+        </div>
+        <Field label="Display name" id="displayName" error={errs.displayName}>
           <input id="displayName" required minLength={2} maxLength={80} className="input" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} />
         </Field>
-        <Field label="Headline" id="headline" hint="One line brands see first, e.g. Food reviewer from Chattogram.">
+        <Field label="Headline" id="headline" hint="One line brands see first, e.g. Food reviewer from Chattogram." error={errs.headline}>
           <input id="headline" maxLength={120} className="input" value={form.headline} onChange={(e) => set('headline', e.target.value)} />
         </Field>
-        <Field label="Bio" id="bio" hint={`${form.bio.length}/2000`}>
+        <Field label="Bio" id="bio" hint={`${form.bio.length}/2000`} error={errs.bio}>
           <textarea id="bio" rows={5} maxLength={2000} className="input" value={form.bio} onChange={(e) => set('bio', e.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Division" id="division">
+          <Field label="Division" id="division" error={errs.division}>
             <select id="division" className="input" value={form.division} onChange={(e) => set('division', e.target.value)}>
               <option value="">Choose…</option>
               {DIVISIONS.map((d) => <option key={d}>{d}</option>)}
             </select>
           </Field>
-          <Field label="City or area" id="city">
+          <Field label="City or area" id="city" error={errs.city}>
             <input id="city" maxLength={80} className="input" value={form.city} onChange={(e) => set('city', e.target.value)} />
           </Field>
         </div>
         <fieldset>
-          <legend className="label">Categories (up to 5)</legend>
+          <legend className="label">Categories <span className="font-normal text-muted">(up to 5, {form.niches.length} chosen)</span></legend>
           <div className="flex flex-wrap gap-2">
-            {NICHES.map((n) => <button key={n} type="button" aria-pressed={form.niches.includes(n)} className={chip(form.niches.includes(n))} onClick={() => toggle('niches', n, 5)}>{nicheLabel(n)}</button>)}
+            {NICHES.map((n) => <button key={n} type="button" aria-pressed={form.niches.includes(n)} className="toggle" onClick={() => toggle('niches', n, 5)}>{nicheLabel(n)}</button>)}
           </div>
+          {errs.niches && <p className="mt-1.5 text-sm font-medium text-danger-fg" role="alert">{errs.niches}</p>}
         </fieldset>
         <fieldset>
           <legend className="label">Languages</legend>
           <div className="flex flex-wrap gap-2">
-            {LANGUAGES.map((l) => <button key={l} type="button" aria-pressed={form.languages.includes(l)} className={chip(form.languages.includes(l))} onClick={() => toggle('languages', l, 8)}>{l}</button>)}
+            {LANGUAGES.map((l) => <button key={l} type="button" aria-pressed={form.languages.includes(l)} className="toggle" onClick={() => toggle('languages', l, 8)}>{l}</button>)}
           </div>
+          {errs.languages && <p className="mt-1.5 text-sm font-medium text-danger-fg" role="alert">{errs.languages}</p>}
         </fieldset>
       </section>
 
-      <section id="socials" className="card flex flex-col gap-4 p-6" aria-labelledby="socials-h">
+      <section id="socials" className="card flex scroll-mt-24 flex-col gap-4 p-[clamp(1.125rem,3vw,1.5rem)]" aria-labelledby="socials-h">
         <div>
-          <h2 id="socials-h" className="text-lg font-bold">Social accounts</h2>
-          <p className="text-sm text-muted">Our team checks follower counts before approving your profile.</p>
+          <h2 id="socials-h" className="text-h3 font-bold">Social accounts</h2>
+          <p className="mt-1 text-sm text-muted">Our team checks follower counts before approving your profile.</p>
         </div>
+        {form.socials.length === 0 && <p className="rounded-xl border border-dashed border-line-strong/50 px-4 py-6 text-center text-sm text-muted">No accounts yet. Add the ones brands should see.</p>}
         {form.socials.map((s, i) => (
-          <div key={i} className="grid gap-3 rounded-xl border border-[#EFEFF4] p-4 sm:grid-cols-[140px_1fr_140px_auto] sm:items-end">
-            <Field label="Platform" id={`sp-${i}`}>
+          <fieldset key={i} className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,9rem)]">
+            <legend className="sr-only">Social account {i + 1}</legend>
+            <Field label="Platform" id={`sp-${i}`} error={se(i, 'platform')}>
               <select id={`sp-${i}`} className="input" value={s.platform} onChange={(e) => setSocial(i, 'platform', e.target.value)}>
                 {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABELS[p]}</option>)}
               </select>
             </Field>
-            <Field label="Handle" id={`sh-${i}`}>
+            <Field label="Handle" id={`sh-${i}`} error={se(i, 'handle')}>
               <input id={`sh-${i}`} required className="input" placeholder="@yourname" value={s.handle} onChange={(e) => setSocial(i, 'handle', e.target.value)} />
             </Field>
-            <Field label="Followers" id={`sf-${i}`}>
-              <input id={`sf-${i}`} type="number" min={0} required className="input" value={s.followers} onChange={(e) => setSocial(i, 'followers', e.target.value)} />
+            <Field label="Followers" id={`sf-${i}`} error={se(i, 'followers')}>
+              <input id={`sf-${i}`} type="number" min={0} inputMode="numeric" required className="input" value={s.followers} onChange={(e) => setSocial(i, 'followers', e.target.value)} />
             </Field>
-            <button type="button" className="btn-ghost text-red-700" onClick={() => set('socials', form.socials.filter((_, j) => j !== i))}>Remove</button>
-            <div className="sm:col-span-4">
-              <Field label="Profile link (optional)" id={`su-${i}`}>
+            <div className="sm:col-span-2 xl:col-span-3">
+              <Field label="Profile link" optional id={`su-${i}`} error={se(i, 'url')}>
                 <input id={`su-${i}`} type="url" className="input" placeholder="https://" value={s.url} onChange={(e) => setSocial(i, 'url', e.target.value)} />
               </Field>
             </div>
-          </div>
+            <div className="flex justify-end sm:col-span-2 xl:col-span-3">
+              <button type="button" className="btn-danger-ghost" onClick={() => set('socials', form.socials.filter((_, j) => j !== i))}>Remove account</button>
+            </div>
+          </fieldset>
         ))}
-        {form.socials.length < 8 && <button type="button" className="btn-outline self-start" onClick={() => set('socials', [...form.socials, { ...emptySocial }])}>Add account</button>}
+        {form.socials.length < 8 && <button type="button" className="btn-outline self-start" onClick={() => set('socials', [...form.socials, { ...emptySocial }])}><span aria-hidden="true">+</span> Add account</button>}
       </section>
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      <button type="submit" className="btn-primary self-start" disabled={save.isPending}>{save.isPending ? <Spinner /> : 'Save profile'}</button>
+      <div className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] border-t border-line bg-canvas/90 px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">Save profile</BusyLabel></button>
+      </div>
     </form>
   );
 }
