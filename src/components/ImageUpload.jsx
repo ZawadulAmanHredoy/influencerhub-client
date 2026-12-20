@@ -17,7 +17,7 @@ const SHAPES = {
  * Picks an image, opens the photo editor to frame it, uploads the framed result to Cloudinary, and calls
  * onChange with the URL. A photo that's already set can be edited again, changed or removed.
  */
-export default function ImageUpload({ kind, value, onChange, label, shape = 'square' }) {
+export default function ImageUpload({ kind, value, onChange, label, shape = 'square', fieldError }) {
   const input = useRef(null);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
@@ -78,7 +78,7 @@ export default function ImageUpload({ kind, value, onChange, label, shape = 'squ
         </div>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} aria-label={label} />
       </div>
-      {error && <p className="mt-1.5 text-sm font-medium text-danger-fg" role="alert">{error}</p>}
+      {(error || fieldError) && <p className="mt-1.5 text-sm font-medium text-danger-fg" role="alert">{error || fieldError}</p>}
       <ImageEditor open={!!editing} src={editing?.src} title={round && kind === 'logo' ? 'Edit logo' : s.title}
         aspect={s.aspect} round={round} output={s.output} guide={s.guide} onCancel={() => setEditing(null)} onSave={upload} />
     </div>

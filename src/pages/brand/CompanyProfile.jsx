@@ -44,7 +44,7 @@ export default function CompanyProfile() {
     <form onSubmit={(e) => { e.preventDefault(); setMsg(null); setErrs({}); save.mutate(f); }} className="flex flex-col gap-6">
       <PageHeader title="Company profile" description="Creators see your company name, logo and about text on your orders, hire posts and brand page." />
       <div className="card flex flex-col gap-5 p-[clamp(1.125rem,3vw,1.5rem)]">
-        <ImageUpload kind="logo" label="Logo" shape="round" value={f.logoUrl} onChange={(v) => set('logoUrl', v)} />
+        <ImageUpload kind="logo" label="Logo" shape="round" value={f.logoUrl} onChange={(v) => set('logoUrl', v)} fieldError={errs.logoUrl} />
         <Field label="Company or brand name" id="companyName" error={errs.companyName}>
           <input id="companyName" required minLength={2} maxLength={120} autoComplete="organization" className="input" value={f.companyName} onChange={(e) => set('companyName', e.target.value)} />
         </Field>

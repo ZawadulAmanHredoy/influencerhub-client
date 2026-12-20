@@ -91,8 +91,8 @@ export default function EditProfile() {
         <h2 id="about-h" className="text-h3 font-bold">About you</h2>
         {/* Photo, then the cover at full width, so each one's Edit, Change and Remove fit on one row. */}
         <div className="flex flex-col gap-5">
-          <ImageUpload kind="avatar" label="Profile photo" shape="round" value={form.avatarUrl} onChange={(v) => set('avatarUrl', v)} />
-          <ImageUpload kind="cover" label="Cover image" value={form.coverUrl} onChange={(v) => set('coverUrl', v)} />
+          <ImageUpload kind="avatar" label="Profile photo" shape="round" value={form.avatarUrl} onChange={(v) => set('avatarUrl', v)} fieldError={errs.avatarUrl} />
+          <ImageUpload kind="cover" label="Cover image" value={form.coverUrl} onChange={(v) => set('coverUrl', v)} fieldError={errs.coverUrl} />
         </div>
         <Field label="Display name" id="displayName" error={errs.displayName}>
           <input id="displayName" required minLength={2} maxLength={80} className="input" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} />
