@@ -96,7 +96,7 @@ export default function ConnectedAccounts({ socials = [] }) {
   const [confirmOff, setConfirmOff] = useState(null);
   const disconnect = useMutation({
     mutationFn: (platform) => api(`/social/${platform}`, { method: 'DELETE' }),
-    onSuccess: () => { setConfirmOff(null); done('Disconnected. That account now shows as self-reported.'); },
+    onSuccess: () => { setConfirmOff(null); done('Disconnected. Brands no longer see that account.'); },
     onError: (err) => setMsg({ kind: 'error', text: err.message }),
   });
 
@@ -168,7 +168,7 @@ export default function ConnectedAccounts({ socials = [] }) {
           <button type="button" className="btn-outline" onClick={() => setConfirmOff(null)}>Cancel</button>
           <button type="button" className="btn-danger" disabled={disconnect.isPending} onClick={() => disconnect.mutate(confirmOff)}><BusyLabel busy={disconnect.isPending} busyText="Disconnecting…">Disconnect</BusyLabel></button>
         </>}>
-        <p className="text-sm text-ink-2">Its numbers stop updating and show as self-reported. If no other account is connected, your verified badge goes away.</p>
+        <p className="text-sm text-ink-2">Brands will no longer see this account's numbers. If no other account is connected, your verified badge goes away.</p>
       </Dialog>
 
       {grant && <MetaChooser grant={grant} onClose={() => setGrant(null)} onDone={(text) => { setGrant(null); done(text); }} />}
