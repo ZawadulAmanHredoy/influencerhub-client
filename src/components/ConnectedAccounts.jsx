@@ -21,7 +21,9 @@ const REASONS = {
   expired: 'That login took too long. Please try again.',
   taken: 'That account is already connected to another creator profile. Contact support if it is yours.',
   failed: 'We couldn\'t read that account. Please try again in a minute.',
+  nochannel: 'That Google account has no YouTube channel. Connect again and pick the account that owns your channel.',
 };
+const YOUTUBE_LOGIN_NOTE = 'Sign in with Google and pick the account that owns your channel.';
 
 function ago(date) {
   if (!date) return '';
@@ -60,6 +62,8 @@ export default function ConnectedAccounts({ socials = [] }) {
   const [params, setParams] = useSearchParams();
   const [msg, setMsg] = useState(null);
   const [grant, setGrant] = useState(null);
+  // With the Google login on, the description code is a fallback the creator opens themselves.
+  const [ytCode, setYtCode] = useState(false);
 
   // Coming back from a platform's login page.
   useEffect(() => {
@@ -133,20 +137,25 @@ export default function ConnectedAccounts({ socials = [] }) {
                       <p className="mt-1 text-xs text-muted">Updated {ago(c.lastRefreshedAt)}. Refreshed every day.</p>
                     </>
                   ) : (
-                    <p className="mt-0.5 text-sm text-muted">{c?.status === 'reconnect' ? 'We can no longer read this account, so its numbers are no longer verified.' : p.note}</p>
+                    <p className="mt-0.5 text-sm text-muted">{c?.status === 'reconnect' ? 'We can no longer read this account, so its numbers are no longer verified.' : p.key === 'youtube' && data.youtubeLogin && !ytCode && c?.status !== 'pending' ? YOUTUBE_LOGIN_NOTE : p.note}</p>
                   )}
                   {c?.status === 'active' && c.lastError && <p className="mt-1 text-xs text-warning-fg">Last update failed: {c.lastError}</p>}
                 </div>
               </div>
 
-              {p.key === 'youtube' && (!c || c.status !== 'active') && data.available.youtube && (
+              {p.key === 'youtube' && (!c || c.status !== 'active') && data.available.youtube && (!data.youtubeLogin || ytCode || c?.status === 'pending') && (
                 <YouTubeConnect pending={c?.status === 'pending' ? c : null} onDone={() => done('YouTube is connected. Your numbers are now verified.')} />
               )}
 
               <div className="flex flex-wrap justify-end gap-2">
-                {p.key !== 'youtube' && (!c || c.status === 'reconnect') && data.available[p.key] && (
+                {p.key === 'youtube' && data.youtubeLogin && !c && (
+                  <button type="button" className="btn-ghost" aria-expanded={ytCode} onClick={() => setYtCode((v) => !v)}>
+                    {ytCode ? 'Hide code method' : 'Use a code instead'}
+                  </button>
+                )}
+                {(p.key !== 'youtube' || data.youtubeLogin) && (!c || c.status === 'reconnect' || (p.key === 'youtube' && c.status === 'pending')) && data.available[p.key] && (
                   <button type="button" className="btn-primary" disabled={connect.isPending} onClick={() => connect.mutate(p.key)}>
-                    <BusyLabel busy={busy(connect)} busyText="Opening…">{c ? 'Connect again' : `Connect ${PLATFORM_LABELS[p.key]}`}</BusyLabel>
+                    <BusyLabel busy={busy(connect)} busyText="Opening…">{c?.status === 'reconnect' ? 'Connect again' : p.key === 'youtube' ? 'Connect with Google' : `Connect ${PLATFORM_LABELS[p.key]}`}</BusyLabel>
                   </button>
                 )}
                 {c?.status === 'active' && (
