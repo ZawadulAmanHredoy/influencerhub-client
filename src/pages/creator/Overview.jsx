@@ -41,7 +41,7 @@ export default function CreatorOverview() {
   const { profile: p, portfolio, packages } = data;
   const steps = [
     { done: Boolean(p.displayName && p.bio && p.niches?.length), label: 'Fill in your profile: name, bio and categories', to: '/creator/profile' },
-    { done: p.socials?.length > 0, label: 'Add your social accounts and follower counts', to: '/creator/profile#socials' },
+    { done: p.socials?.length > 0, label: 'Connect your social accounts', to: '/creator/profile#socials' },
     { done: portfolio.length > 0, label: 'Upload sample videos to your portfolio', to: '/creator/portfolio' },
     { done: packages.some((x) => x.active), label: 'Create at least one package with a price', to: '/creator/packages' },
     { done: Boolean(p.payout?.method), label: 'Add payout details (bKash, Nagad or bank)', to: '/creator/payout' },

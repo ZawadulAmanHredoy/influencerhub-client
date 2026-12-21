@@ -13,7 +13,7 @@ import Payout from './Payout';
 
 const STEPS = [
   { key: 'about', short: 'Profile', icon: 'user', title: 'Tell brands who you are', text: 'Your name, a short bio and the categories you create in.', done: ({ profile: p }) => Boolean(p.displayName && p.bio && p.niches?.length) },
-  { key: 'socials', short: 'Socials', icon: 'users', title: 'Add your social accounts', text: 'Our team checks follower counts before approving your profile.', done: ({ profile: p }) => p.socials?.length > 0 },
+  { key: 'socials', short: 'Socials', icon: 'users', title: 'Connect your social accounts', text: 'Connect your accounts so brands see verified followers and engagement, and you get the verified badge.', done: ({ profile: p }) => p.socials?.length > 0 },
   { key: 'portfolio', short: 'Portfolio', icon: 'grid', title: 'Show your best work', text: 'Upload at least one sample. Brands watch these before they hire you.', done: ({ portfolio }) => portfolio.length > 0 },
   { key: 'packages', short: 'Package', icon: 'tag', title: 'Set your price', text: 'Create at least one fixed-price package brands can order.', done: ({ packages }) => packages.some((x) => x.active) },
   { key: 'payout', short: 'Payout', icon: 'bank', title: 'Get paid', text: 'Where we send your earnings. Only you and our team can see this.', done: ({ profile: p }) => Boolean(p.payout?.method) },

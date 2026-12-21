@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { DIVISIONS, LANGUAGES, NICHES, PLATFORMS, PLATFORM_LABELS, nicheLabel } from '../../lib/format';
 import { Alert, BusyLabel, ErrorState, Field, PageHeader, PageSkeleton, apiErrors } from '../../components/ui';
 import ImageUpload from '../../components/ImageUpload';
+import ConnectedAccounts from '../../components/ConnectedAccounts';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
 
 const emptySocial = { platform: 'tiktok', handle: '', url: '', followers: '' };
@@ -20,7 +21,8 @@ function toForm(p) {
     city: p.city || '',
     languages: p.languages || [],
     niches: p.niches || [],
-    socials: (p.socials || []).map((s) => ({ ...s, url: s.url || '', followers: String(s.followers ?? '') })),
+    // Connected accounts are managed by ConnectedAccounts; the form holds the self-reported ones.
+    socials: (p.socials || []).filter((s) => !s.verified).map((s) => ({ platform: s.platform, handle: s.handle, url: s.url || '', followers: String(s.followers ?? '') })),
   };
 }
 
@@ -43,7 +45,7 @@ export default function EditProfile({ section, onSaved }) {
   useEffect(() => {
     if (!data || form) return;
     const next = toForm(data.profile);
-    if (section === 'socials' && !next.socials.length) next.socials = [{ ...emptySocial }];
+    if (section === 'socials' && !next.socials.length && !data.profile.socials?.some((s) => s.verified)) next.socials = [{ ...emptySocial }];
     setForm(next);
   }, [data, form, section]);
 
@@ -92,8 +94,8 @@ export default function EditProfile({ section, onSaved }) {
       setErrs({ ...(!form.bio.trim() && { bio: 'Write a short bio.' }), ...(!form.niches.length && { niches: 'Choose at least one category.' }) });
       return;
     }
-    if (section === 'socials' && !form.socials.some((s) => s.handle.trim())) {
-      setMsg({ kind: 'error', text: 'Add at least one social account.' });
+    if (section === 'socials' && !form.socials.some((s) => s.handle.trim()) && !data.profile.socials?.some((s) => s.verified)) {
+      setMsg({ kind: 'error', text: 'Connect or add at least one social account.' });
       return;
     }
     sentRows.current = form.socials.map((x, i) => (x.handle.trim() ? i : -1)).filter((i) => i >= 0);
@@ -160,9 +162,14 @@ export default function EditProfile({ section, onSaved }) {
       {section !== 'about' && <section id="socials" className={`scroll-mt-24 ${box('gap-4')}`} aria-label="Social accounts">
         {!section && <div>
           <h2 className="text-h3 font-bold">Social accounts</h2>
-          <p className="mt-1 text-sm text-muted">Our team checks follower counts before approving your profile.</p>
+          <p className="mt-1 text-sm text-muted">Connect your accounts so brands see real, verified followers and engagement. Connecting one turns on your verified badge.</p>
         </div>}
-        {form.socials.length === 0 && <p className="rounded-xl border border-dashed border-line-strong/50 px-4 py-6 text-center text-sm text-muted">No accounts yet. Add the ones brands should see.</p>}
+        <ConnectedAccounts socials={data.profile.socials} />
+        <div className="mt-2">
+          <h3 className="font-bold">Other accounts</h3>
+          <p className="mt-0.5 text-sm text-muted">Accounts you type in here show as self-reported. Once you connect a platform above, its numbers replace these.</p>
+        </div>
+        {form.socials.length === 0 && <p className="rounded-xl border border-dashed border-line-strong/50 px-4 py-6 text-center text-sm text-muted">No self-reported accounts.</p>}
         {form.socials.map((s, i) => (
           <fieldset key={i} className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,9rem)]">
             <legend className="sr-only">Social account {i + 1}</legend>

@@ -55,6 +55,7 @@ function Review({ id, onClose }) {
                 <PlatformIcon platform={s.platform} className="h-5 w-5 text-ink-2" />
                 <span className="min-w-0 flex-1 truncate">{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="link">@{s.handle}<span className="sr-only"> (opens in a new tab)</span></a> : `@${s.handle}`}</span>
                 <span className="shrink-0 text-muted tabular-nums">{formatCount(s.followers)}</span>
+                <Badge tone={s.verified ? 'success' : 'warning'}>{s.verified ? 'Connected' : 'Self-reported'}</Badge>
               </li>
             ))}
           </ul>
@@ -67,7 +68,7 @@ function Review({ id, onClose }) {
           <label className="label mb-0" htmlFor="reason">Reason if rejecting <span className="font-normal text-muted">(the creator sees this)</span></label>
           <textarea id="reason" rows={2} className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn-success" disabled={decide.isPending} onClick={() => decide.mutate({ approve: true, verified: true })}><BusyLabel busy={decide.isPending} busyText="Saving…">Approve and verify</BusyLabel></button>
+            <button type="button" className="btn-success" disabled={decide.isPending} onClick={() => decide.mutate({ approve: true })}><BusyLabel busy={decide.isPending} busyText="Saving…">Approve</BusyLabel></button>
             <button type="button" className="btn-outline" disabled={decide.isPending || !reason.trim()} onClick={() => decide.mutate({ approve: false, reason: reason.trim() })}>Reject</button>
           </div>
         </div>
