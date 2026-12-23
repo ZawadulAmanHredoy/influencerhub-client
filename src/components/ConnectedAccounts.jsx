@@ -39,7 +39,7 @@ function ago(date) {
 export function SocialStats({ s, className = '' }) {
   const likes = socialLikes(s);
   const items = [
-    ['Followers', formatCount(s.followers)],
+    [s.platform === 'youtube' ? 'Subscribers' : 'Followers', formatCount(s.followers)],
     likes && [likes.short, formatCount(likes.value)],
     s.engagementRate != null && ['Engagement', `${s.engagementRate}%`],
     s.avgViews != null && ['Avg. views', formatCount(s.avgViews)],
