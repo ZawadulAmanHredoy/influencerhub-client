@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { formatCount, PLATFORM_LABELS } from '../lib/format';
+import { formatCount, PLATFORM_LABELS, socialLikes } from '../lib/format';
 import { useRefreshCreator } from '../pages/creator/useCreatorData';
 import { Alert, Badge, BusyLabel, Dialog, Field, PlatformIcon, Skeleton, VerifiedBadge } from './ui';
 
@@ -37,8 +37,10 @@ function ago(date) {
 
 /** Followers, engagement and views of one connected account, as small labelled numbers. */
 export function SocialStats({ s, className = '' }) {
+  const likes = socialLikes(s);
   const items = [
     ['Followers', formatCount(s.followers)],
+    likes && [likes.short, formatCount(likes.value)],
     s.engagementRate != null && ['Engagement', `${s.engagementRate}%`],
     s.avgViews != null && ['Avg. views', formatCount(s.avgViews)],
   ].filter(Boolean);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatCount, PLATFORM_LABELS } from '../lib/format';
+import { formatCount, PLATFORM_LABELS, socialLikes } from '../lib/format';
 import { formatDate } from '../lib/orders';
 import { Dialog, PlatformIcon, VerifiedBadge } from './ui';
 import { Icon } from './icons';
@@ -28,7 +28,9 @@ export default function SocialReports({ socials = [] }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 font-semibold">{ACCOUNT_LABEL[s.platform]}<VerifiedBadge className="h-4 w-4 ring-0" /></span>
                 <span className="block text-sm text-muted">
-                  {formatCount(s.followers)} {FOLLOWERS_LABEL[s.platform].toLowerCase()}{s.engagementRate != null ? ` · ${s.engagementRate}% engagement` : ''}
+                  {formatCount(s.followers)} {FOLLOWERS_LABEL[s.platform].toLowerCase()}
+                  {socialLikes(s) ? ` · ${formatCount(socialLikes(s).value)} ${socialLikes(s).short.toLowerCase()}` : ''}
+                  {s.engagementRate != null ? ` · ${s.engagementRate}% engagement` : ''}
                 </span>
               </span>
               <Icon name="arrowRight" className="h-4 w-4 shrink-0 text-brand-fg" />
@@ -46,8 +48,11 @@ export default function SocialReports({ socials = [] }) {
 }
 
 function Report({ s }) {
+  const pageLikes = s.platform === 'facebook' && s.pageLikes != null;
   const rows = [
     [FOLLOWERS_LABEL[s.platform], formatCount(s.followers)],
+    pageLikes && ['Page likes', formatCount(s.pageLikes)],
+    s.recentLikes != null && s.postsSampled > 0 && [`${s.platform === 'facebook' ? 'Reactions' : 'Likes'} on the last ${s.postsSampled} posts`, formatCount(s.recentLikes)],
     s.engagementRate != null && ['Engagement rate', `${s.engagementRate}%`],
     s.avgViews != null && ['Average views per post', formatCount(s.avgViews)],
     s.avgLikes != null && [s.platform === 'facebook' ? 'Average reactions per post' : 'Average likes per post', formatCount(s.avgLikes)],
