@@ -52,7 +52,6 @@ function Report({ s }) {
   const rows = [
     [FOLLOWERS_LABEL[s.platform], formatCount(s.followers)],
     pageLikes && ['Page likes', formatCount(s.pageLikes)],
-    s.recentLikes != null && s.postsSampled > 0 && [`${s.platform === 'facebook' ? 'Reactions' : 'Likes'} on the last ${s.postsSampled} posts`, formatCount(s.recentLikes)],
     s.engagementRate != null && ['Engagement rate', `${s.engagementRate}%`],
     s.avgViews != null && ['Average views per post', formatCount(s.avgViews)],
     s.avgLikes != null && [s.platform === 'facebook' ? 'Average reactions per post' : 'Average likes per post', formatCount(s.avgLikes)],

@@ -50,15 +50,11 @@ export const platformList = (ps = []) => ps.map((p) => PLATFORM_LABELS[p] || p).
 export const limitText = (n, one, many) => (n === -1 ? `Unlimited ${many}` : `${n} ${n === 1 ? one : many}`);
 
 /**
- * The like count to show next to a connected account's followers: a Facebook Page's own likes, else
- * the likes (reactions on Facebook) added up over its latest posts. Labelled for what it really is.
+ * The like count to show next to a connected account's followers: only a Facebook Page has one
+ * (its Page likes). Instagram has no account-level like count, so it shows followers only.
  * @returns {{ short: string, long: string, value: number } | null}
  */
 export function socialLikes(s) {
   if (s.platform === 'facebook' && s.pageLikes != null) return { short: 'Page likes', long: 'Page likes', value: s.pageLikes };
-  if (s.recentLikes != null && s.postsSampled > 0) {
-    const word = s.platform === 'facebook' ? 'Reactions' : 'Likes';
-    return { short: `${word} (last ${s.postsSampled} posts)`, long: `${word} on the last ${s.postsSampled} posts`, value: s.recentLikes };
-  }
   return null;
 }
