@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Icon, Stars } from '../components/icons';
 import { FlipGroup, useIndicator } from '../components/motion';
 import { Avatar, MediaTile, SafeImage } from '../components/Media';
+import SocialReports from '../components/SocialReports';
 
 export default function CreatorProfile() {
   const { slug } = useParams();
@@ -55,7 +56,7 @@ export default function CreatorProfile() {
   const orderLink = (id) => (firebaseUser ? `/checkout/${id}` : '/login');
   const platformsWithWork = PLATFORMS.filter((pl) => portfolio.some((i) => i.platform === pl));
   const shown = tab === 'all' ? portfolio : portfolio.filter((i) => i.platform === tab);
-  const totalFollowers = (p.socials || []).reduce((n, s) => n + (Number(s.followers) || 0), 0);
+  const totalFollowers = (p.socials || []).filter((s) => s.verified).reduce((n, s) => n + (Number(s.followers) || 0), 0);
   const fromPrice = packages.length ? Math.min(...packages.map((x) => x.price)) : null;
 
   return (
@@ -83,13 +84,15 @@ export default function CreatorProfile() {
 
           <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
             {[
-              ['Followers', totalFollowers ? formatCount(totalFollowers) : 'Not added'],
+              ['Followers', totalFollowers ? formatCount(totalFollowers) : 'Not connected', totalFollowers ? 'Verified' : null],
+              ...(p.engagementRate != null ? [['Engagement', `${p.engagementRate}%`, 'Avg. of latest posts']] : []),
               ['Rating', p.ratingCount > 0 ? `${p.ratingAvg.toFixed(1)} of 5 (${p.ratingCount})` : 'New'],
               ['From', fromPrice != null ? formatBDT(fromPrice) : 'No packages'],
-            ].map(([k, v]) => (
+            ].map(([k, v, note]) => (
               <div key={k} className="rounded-2xl border border-line bg-surface px-4 py-3">
                 <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{k}</dt>
                 <dd className="mt-0.5 font-display text-h3 font-bold tabular-nums">{v}</dd>
+                {note && <dd className="text-xs text-muted">{note}</dd>}
               </div>
             ))}
           </dl>
@@ -101,19 +104,7 @@ export default function CreatorProfile() {
             </div>
           )}
 
-          {p.socials?.length > 0 && (
-            <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
-              {p.socials.map((s) => (
-                <li key={s.platform + s.handle} className="card flex min-w-0 items-center gap-3 p-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-2"><PlatformIcon platform={s.platform} className="h-5 w-5" /></span>
-                  <div className="min-w-0">
-                    {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold hover:text-accent-fg">@{s.handle.replace(/^@/, '')}<span className="sr-only"> (opens in a new tab)</span></a> : <span className="block truncate font-semibold">@{s.handle.replace(/^@/, '')}</span>}
-                    <span className="text-sm text-muted">{formatCount(s.followers)} followers</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SocialReports socials={p.socials} />
 
           {p.bio && <section className="mt-10"><h2 className="text-h2 font-bold">About</h2><p className="mt-3 max-w-[44rem] leading-relaxed whitespace-pre-line text-ink-2">{p.bio}</p></section>}
 

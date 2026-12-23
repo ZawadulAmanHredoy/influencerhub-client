@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { DIVISIONS, LANGUAGES, NICHES, PLATFORMS, PLATFORM_LABELS, nicheLabel } from '../../lib/format';
+import { DIVISIONS, LANGUAGES, NICHES, nicheLabel } from '../../lib/format';
 import { Alert, BusyLabel, ErrorState, Field, PageHeader, PageSkeleton, apiErrors } from '../../components/ui';
 import ImageUpload from '../../components/ImageUpload';
+import ConnectedAccounts from '../../components/ConnectedAccounts';
 import { useCreatorData, useRefreshCreator } from './useCreatorData';
-
-const emptySocial = { platform: 'tiktok', handle: '', url: '', followers: '' };
 
 function toForm(p) {
   return {
@@ -20,31 +19,23 @@ function toForm(p) {
     city: p.city || '',
     languages: p.languages || [],
     niches: p.niches || [],
-    socials: (p.socials || []).map((s) => ({ ...s, url: s.url || '', followers: String(s.followers ?? '') })),
   };
 }
 
-// The fields each setup step saves, so one step never overwrites the other.
-const SECTION_KEYS = {
-  about: ['displayName', 'headline', 'bio', 'avatarUrl', 'coverUrl', 'division', 'city', 'languages', 'niches'],
-  socials: ['socials'],
-};
-
-/** section: 'about' or 'socials' shows just that part, as a step of the setup flow; onSaved moves it on. */
+/**
+ * section: 'about' or 'socials' shows just that part, as a step of the setup flow; onSaved moves it on.
+ * Social accounts are only ever connected (ConnectedAccounts); there is nothing to type in for them.
+ */
 export default function EditProfile({ section, onSaved }) {
   const { data, isPending, isError, refetch } = useCreatorData();
   const refresh = useRefreshCreator();
   const [form, setForm] = useState(null);
   const [msg, setMsg] = useState(null);
   const [errs, setErrs] = useState({});
-  // Which form row each submitted social account came from (empty rows are dropped before saving).
-  const sentRows = useRef([]);
 
   useEffect(() => {
     if (!data || form) return;
-    const next = toForm(data.profile);
-    if (section === 'socials' && !next.socials.length) next.socials = [{ ...emptySocial }];
-    setForm(next);
+    setForm(toForm(data.profile));
   }, [data, form, section]);
 
   // Links such as /creator/profile#socials arrive before the form exists, so scroll once it renders.
@@ -61,14 +52,8 @@ export default function EditProfile({ section, onSaved }) {
       onSaved?.();
     },
     onError: (err) => {
-      const { fields, message } = apiErrors(err, ['displayName', 'headline', 'bio', 'division', 'city', 'niches', 'languages', 'socials', 'avatarUrl', 'coverUrl']);
-      // Point social account errors at the row the person sees.
-      const mapped = {};
-      Object.entries(fields).forEach(([path, m]) => {
-        const hit = path.match(/^socials\.(\d+)\.(\w+)/);
-        mapped[hit ? `socials.${sentRows.current[Number(hit[1])] ?? hit[1]}.${hit[2]}` : path.split('.')[0]] = m;
-      });
-      setErrs(mapped);
+      const { fields, message } = apiErrors(err, ['displayName', 'headline', 'bio', 'division', 'city', 'niches', 'languages', 'avatarUrl', 'coverUrl']);
+      setErrs(Object.fromEntries(Object.entries(fields).map(([path, m]) => [path.split('.')[0], m])));
       setMsg({ kind: 'error', text: message });
     },
   });
@@ -81,7 +66,6 @@ export default function EditProfile({ section, onSaved }) {
     if (!has && f[k].length >= max) return f;
     return { ...f, [k]: has ? f[k].filter((x) => x !== v) : [...f[k], v] };
   });
-  const setSocial = (i, k, v) => set('socials', form.socials.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
 
   function submit(e) {
     e.preventDefault();
@@ -92,22 +76,15 @@ export default function EditProfile({ section, onSaved }) {
       setErrs({ ...(!form.bio.trim() && { bio: 'Write a short bio.' }), ...(!form.niches.length && { niches: 'Choose at least one category.' }) });
       return;
     }
-    if (section === 'socials' && !form.socials.some((s) => s.handle.trim())) {
-      setMsg({ kind: 'error', text: 'Add at least one social account.' });
+    // The socials step saves nothing: accounts are saved when they connect.
+    if (section === 'socials') {
+      if (!data.profile.socials?.some((s) => s.verified)) setMsg({ kind: 'error', text: 'Connect at least one social account to continue.' });
+      else onSaved?.();
       return;
     }
-    sentRows.current = form.socials.map((x, i) => (x.handle.trim() ? i : -1)).filter((i) => i >= 0);
-    const body = {
-      ...form,
-      division: form.division || undefined,
-      socials: form.socials.filter((s) => s.handle.trim()).map((s) => ({
-        platform: s.platform, handle: s.handle.trim().replace(/^@/, ''), url: s.url.trim(), followers: Number(s.followers) || 0,
-      })),
-    };
-    save.mutate(section ? Object.fromEntries(SECTION_KEYS[section].map((k) => [k, body[k]])) : body);
+    save.mutate({ ...form, division: form.division || undefined });
   }
 
-  const se = (i, k) => errs[`socials.${i}.${k}`];
   const box = (gap) => `flex flex-col ${gap} ${section ? '' : 'card p-[clamp(1.125rem,3vw,1.5rem)]'}`;
 
   return (
@@ -160,39 +137,14 @@ export default function EditProfile({ section, onSaved }) {
       {section !== 'about' && <section id="socials" className={`scroll-mt-24 ${box('gap-4')}`} aria-label="Social accounts">
         {!section && <div>
           <h2 className="text-h3 font-bold">Social accounts</h2>
-          <p className="mt-1 text-sm text-muted">Our team checks follower counts before approving your profile.</p>
+          <p className="mt-1 text-sm text-muted">Connect your accounts so brands see real, verified followers and engagement. Brands see only the numbers, never your account names or links. Connecting one turns on your verified badge.</p>
         </div>}
-        {form.socials.length === 0 && <p className="rounded-xl border border-dashed border-line-strong/50 px-4 py-6 text-center text-sm text-muted">No accounts yet. Add the ones brands should see.</p>}
-        {form.socials.map((s, i) => (
-          <fieldset key={i} className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,9rem)]">
-            <legend className="sr-only">Social account {i + 1}</legend>
-            <Field label="Platform" id={`sp-${i}`} error={se(i, 'platform')}>
-              <select id={`sp-${i}`} className="input" value={s.platform} onChange={(e) => setSocial(i, 'platform', e.target.value)}>
-                {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABELS[p]}</option>)}
-              </select>
-            </Field>
-            <Field label="Handle" id={`sh-${i}`} error={se(i, 'handle')}>
-              <input id={`sh-${i}`} required className="input" placeholder="@yourname" value={s.handle} onChange={(e) => setSocial(i, 'handle', e.target.value)} />
-            </Field>
-            <Field label="Followers" id={`sf-${i}`} error={se(i, 'followers')}>
-              <input id={`sf-${i}`} type="number" min={0} inputMode="numeric" required className="input" value={s.followers} onChange={(e) => setSocial(i, 'followers', e.target.value)} />
-            </Field>
-            <div className="sm:col-span-2 xl:col-span-3">
-              <Field label="Profile link" optional id={`su-${i}`} error={se(i, 'url')}>
-                <input id={`su-${i}`} type="url" className="input" placeholder="https://" value={s.url} onChange={(e) => setSocial(i, 'url', e.target.value)} />
-              </Field>
-            </div>
-            <div className="flex justify-end sm:col-span-2 xl:col-span-3">
-              <button type="button" className="btn-danger-ghost" onClick={() => set('socials', form.socials.filter((_, j) => j !== i))}>Remove account</button>
-            </div>
-          </fieldset>
-        ))}
-        {form.socials.length < 8 && <button type="button" className="btn-outline self-start" onClick={() => set('socials', [...form.socials, { ...emptySocial }])}><span aria-hidden="true">+</span> Add account</button>}
+        <ConnectedAccounts socials={data.profile.socials} />
       </section>}
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className={section ? 'flex justify-end' : 'sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] border-t border-line bg-canvas/90 px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none'}>
-        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">{section ? 'Save and continue' : 'Save profile'}</BusyLabel></button>
+        <button type="submit" className="btn-primary w-full sm:w-auto" disabled={save.isPending}><BusyLabel busy={save.isPending} busyText="Saving…">{section === 'socials' ? 'Continue' : section ? 'Save and continue' : 'Save profile'}</BusyLabel></button>
       </div>
     </form>
   );
